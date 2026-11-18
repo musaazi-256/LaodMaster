@@ -304,17 +304,12 @@
               "route": "Main/Home",
               "tab": "Home",
               "theme": "cargo",
-              "purpose": "Customer landing screen (CustomerHome). Starts an order, quick actions, wallet and recent activity.",
+              "purpose": "Customer landing screen (CustomerHome). Booking, shortcuts, wallet balance, loyalty and cargo promotions.",
               "blocks": [
                 {
                   "t": "greet2",
-                  "brand": "LoadMaster",
-                  "hello": "Hello, Alex 👋",
+                  "hello": "Good afternoon, Alex ☀️",
                   "title": "What are we moving today?"
-                },
-                {
-                  "t": "carousel",
-                  "title": "A truck for\nevery load"
                 },
                 {
                   "t": "ctabar",
@@ -327,7 +322,7 @@
                   "items": [
                     "Schedule pickup",
                     "Order again",
-                    "Match a driver"
+                    "Use a driver ID"
                   ]
                 },
                 {
@@ -337,9 +332,13 @@
                   "cta": "Add funds"
                 },
                 {
-                  "t": "section",
-                  "text": "Recent activity",
-                  "link": "View all →"
+                  "t": "banner",
+                  "text": "Loyalty & referral rewards · See how to earn and use rewards.",
+                  "tone": "green"
+                },
+                {
+                  "t": "carousel",
+                  "title": "A truck for\nevery load"
                 }
               ],
               "actions": [
@@ -373,7 +372,7 @@
               "blocks": [
                 {
                   "t": "greet2",
-                  "hello": "Hello, Alex 👋",
+                  "hello": "Good afternoon, Alex ☀️",
                   "title": "What are we moving today?"
                 },
                 {
@@ -399,9 +398,9 @@
                   "cta": "Add funds"
                 },
                 {
-                  "t": "section",
-                  "text": "Recent activity",
-                  "link": "View all →"
+                  "t": "banner",
+                  "text": "Loyalty & referral rewards · See how to earn and use rewards.",
+                  "tone": "green"
                 }
               ],
               "notes": [
@@ -8160,5 +8159,5 @@
     "dot": "<circle cx=\"12\" cy=\"12\" r=\"5\" fill=\"C\"/>",
     "ring": "<circle cx=\"12\" cy=\"12\" r=\"6\"/>"
   },
-  "generatedAt": "2026-11-18T12:55:10.511Z"
+  "generatedAt": "2026-11-18T13:51:24.793Z"
 }

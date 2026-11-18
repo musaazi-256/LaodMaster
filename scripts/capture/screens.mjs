@@ -146,7 +146,30 @@ export const SCREENS = [
   { id: "c-signin", app: C, signedOut: true },
   { id: "c-register", app: C, signedOut: true, steps: [go("Create account")] },
   { id: "c-recover", app: C, signedOut: true, steps: [go("Forgot password?")] },
-  { id: "c-home", app: C },
+  {
+    id: "c-home",
+    app: C,
+    prepare: async (page) => {
+      // The shared demo account can already have an active or scheduled trip.
+      // Keep this capture on the idle Home state without changing demo orders.
+      const snapshot = /\/snapshot(?:\?.*)?$/;
+      const idleSnapshot = async (route) => {
+        if (route.request().method() !== "GET") return route.fallback();
+        const response = await route.fetch();
+        if (!response.ok()) return route.fulfill({ response });
+        const data = await response.json();
+        await route.fulfill({ response, json: { ...data, orders: [] } });
+      };
+      await page.route(snapshot, idleSnapshot);
+      return async () => {
+        if (!page.isClosed()) await page.unroute(snapshot, idleSnapshot);
+      };
+    },
+    steps: [async (page) => {
+      await page.getByRole("button", { name: "View loyalty rewards offer" }).waitFor();
+      await page.getByText("A truck for", { exact: false }).first().waitFor();
+    }],
+  },
   { id: "c-wallet", app: C, steps: [go("Add funds")] },
   { id: "c-locations", app: C, steps: [go("Order a cargo truck", 2500)] },
   { id: "c-orders", app: C, steps: [tab("Orders")] },

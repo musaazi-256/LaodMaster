@@ -71,8 +71,10 @@ function iconsToSvg(n) {
 const failed = [];
 for (const sc of SCREENS) {
   if (only && !only.has(sc.id)) continue;
+  let cleanup;
   try {
     const page = await session(sc.app, sc.signedOut);
+    cleanup = await sc.prepare?.(page);
     if (sc.setup) await sc.setup(api);
     // Start every screen from the app's entry point so captures are independent.
     await page.goto(sc.app.url + (sc.path || ""));
@@ -105,6 +107,8 @@ for (const sc of SCREENS) {
     const p = sessions.get(key);
     sessions.delete(key);
     await p?.context().close().catch(() => undefined);
+  } finally {
+    await cleanup?.();
   }
 }
 // Anything in the code that the spec doesn't list yet.
