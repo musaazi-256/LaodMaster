@@ -1,4 +1,4 @@
-import { typography } from "./mobileDesign";
+import { metrics, typography } from "./mobileDesign";
 import React, { useState } from "react";
 import { Pressable, ScrollView, Text, TextInput, View } from "react-native";
 import { useNavigation } from "@react-navigation/native";
@@ -25,11 +25,67 @@ import {
   Label,
   Row,
   Screen,
+  ScreenIntro,
   Section,
   Title,
   s,
 } from "./ui";
 import { OrderCard, paymentLabel, paymentTone } from "./components";
+function ListFilters<T extends string>({
+  options,
+  selected,
+  onSelect,
+  label = (option) => option,
+}: {
+  options: readonly T[];
+  selected: T;
+  onSelect: (option: T) => void;
+  label?: (option: T) => string;
+}) {
+  return (
+    <ScrollView
+      accessibilityRole="tablist"
+      horizontal
+      showsHorizontalScrollIndicator={false}
+      contentContainerStyle={{ gap: 8 }}
+    >
+      {options.map((option) => {
+        const active = option === selected;
+        return (
+          <Pressable
+            key={option}
+            accessibilityRole="tab"
+            accessibilityState={{ selected: active }}
+            aria-selected={active}
+            onPress={() => onSelect(option)}
+            style={{
+              minHeight: metrics.touch,
+              justifyContent: "center",
+              paddingHorizontal: 12,
+              borderRadius: 999,
+              borderWidth: 1,
+              borderColor: active ? C.green : C.line,
+              backgroundColor: active ? C.mint : C.white,
+            }}
+          >
+            <Text
+              style={[
+                typography.caption,
+                {
+                  fontWeight: active ? "600" : "400",
+                  color: active ? C.green : C.muted,
+                },
+              ]}
+            >
+              {label(option)}
+            </Text>
+          </Pressable>
+        );
+      })}
+    </ScrollView>
+  );
+}
+
 export function Orders() {
   const { data, role, error, refresh } = useDemo();
   const nav = useNavigation<NativeStackNavigationProp<RootStack>>();
@@ -49,22 +105,20 @@ export function Orders() {
           .includes(search.toLowerCase()),
     );
   return (
-    <Screen plain>
-      <Text
-        accessibilityRole="header"
-        style={[typography.title, { color: C.ink, marginBottom: 18 }]}
-      >
-        {role === "driver" ? "Your deliveries" : "Your orders"}
-      </Text>
+    <Screen>
+      <ScreenIntro
+        icon={role === "driver" ? "car-outline" : "cube-outline"}
+        title={role === "driver" ? "Your deliveries" : "Your orders"}
+      />
       <Row
         style={{
           borderWidth: 1,
           borderColor: C.line,
-          borderRadius: 24,
+          borderRadius: 16,
+          backgroundColor: C.white,
           paddingHorizontal: 14,
-          minHeight: 44,
+          minHeight: metrics.touch,
           gap: 8,
-          marginBottom: 16,
         }}
       >
         <Icon name="search-outline" size={18} color={C.muted} />
@@ -94,43 +148,11 @@ export function Orders() {
           </Pressable>
         )}
       </Row>
-      <ScrollView
-        horizontal
-        showsHorizontalScrollIndicator={false}
-        contentContainerStyle={{
-          gap: 14,
-          minWidth: "100%",
-          borderBottomWidth: 1,
-          borderBottomColor: C.line,
-          marginBottom: 18,
-        }}
-      >
-        {["All", "Active", "Scheduled", "Completed", "Cancelled"].map((f) => (
-          <Pressable
-            key={f}
-            accessibilityRole="tab"
-            accessibilityState={{ selected: filter === f }}
-            onPress={() => setFilter(f)}
-            style={{
-              minHeight: 44,
-              justifyContent: "center",
-              paddingHorizontal: 4,
-              borderBottomWidth: 2,
-              borderBottomColor: filter === f ? C.green : "transparent",
-            }}
-          >
-            <Text
-              style={{
-                ...typography.caption,
-                fontWeight: filter === f ? "600" : "400",
-                color: filter === f ? C.green : C.muted,
-              }}
-            >
-              {f}
-            </Text>
-          </Pressable>
-        ))}
-      </ScrollView>
+      <ListFilters
+        options={["All", "Active", "Scheduled", "Completed", "Cancelled"]}
+        selected={filter}
+        onSelect={setFilter}
+      />
       {role === "driver" && (
         <Button
           title="Request history · declined & missed"
@@ -142,18 +164,22 @@ export function Orders() {
       <ErrorBox message={error} onRetry={() => void refresh()} />
       {orders.length ? (
         orders.map((o) => (
-          <View key={o.id} style={{ marginBottom: 14 }}>
-            <OrderCard
-              key={o.id}
-              order={o}
-              onPress={() => nav.navigate("Order", { id: o.id })}
-            />
-          </View>
+          <OrderCard
+            key={o.id}
+            order={o}
+            onPress={() => nav.navigate("Order", { id: o.id })}
+          />
         ))
       ) : (
         <Empty
-          title="No orders here yet"
-          detail="Your orders will appear here as you start moving."
+          title={
+            role === "driver" ? "No deliveries here yet" : "No orders here yet"
+          }
+          detail={
+            filter !== "All" || search
+              ? "Try a different search or filter."
+              : "New deliveries will appear here."
+          }
         />
       )}
     </Screen>
@@ -170,8 +196,7 @@ export function Payments() {
     .reduce((n, o) => n + o.quote.total, 0);
   return (
     <Screen>
-      <Label>PAYMENTS, WITHOUT THE GUESSWORK</Label>
-      <Title>Your payments</Title>
+      <ScreenIntro icon="card-outline" title="Your payments" />
       <Hero eyebrow="OUTSTANDING" title={money(due)}>
         <Text style={{ ...typography.subhead, color: "#DDEBE2" }}>
           Direct in-app payments. No wallet top-up needed.
@@ -256,11 +281,10 @@ export function RequestHistory() {
   const count = (k: DispatchStatus) => all.filter((h) => h.status === k).length;
   return (
     <Screen>
-      <Label>EVERY REQUEST YOU RECEIVED</Label>
-      <Title>Request history</Title>
-      <Row>
+      <ScreenIntro icon="time-outline" title="Incoming requests" />
+      <Row style={{ flexWrap: "wrap", alignItems: "stretch" }}>
         {(["accepted", "declined", "missed"] as const).map((k) => (
-          <Card key={k} style={{ flex: 1 }}>
+          <Card key={k} style={{ flex: 1, minWidth: 96, padding: 12, gap: 6 }}>
             <Label>{dispatchLabels[k]}</Label>
             <Text
               style={{
@@ -274,39 +298,14 @@ export function RequestHistory() {
           </Card>
         ))}
       </Row>
-      <ScrollView
-        horizontal
-        showsHorizontalScrollIndicator={false}
-        contentContainerStyle={{ gap: 8 }}
-      >
-        {(["All", "accepted", "declined", "missed", "withdrawn"] as const).map(
-          (f) => (
-            <Pressable
-              accessibilityRole="button"
-              accessibilityState={{ selected: filter === f }}
-              onPress={() => setFilter(f)}
-              key={f}
-              style={{
-                backgroundColor: filter === f ? C.ink : "white",
-                padding: 12,
-                borderRadius: 12,
-                borderWidth: 1,
-                borderColor: C.line,
-              }}
-            >
-              <Text
-                style={{
-                  ...typography.caption,
-                  fontWeight: "600",
-                  color: filter === f ? "white" : C.ink,
-                }}
-              >
-                {f === "All" ? "All" : dispatchLabels[f]}
-              </Text>
-            </Pressable>
-          ),
-        )}
-      </ScrollView>
+      <ListFilters
+        options={
+          ["All", "accepted", "declined", "missed", "withdrawn"] as const
+        }
+        selected={filter}
+        onSelect={setFilter}
+        label={(option) => (option === "All" ? option : dispatchLabels[option])}
+      />
       <ErrorBox message={error} onRetry={() => void refresh()} />
       {items.length ? (
         items.map((h) => {
@@ -378,8 +377,7 @@ export function Earnings() {
   );
   return (
     <Screen>
-      <Label>THE WORK YOU DO. THE MONEY YOU EARN.</Label>
-      <Title>Your earnings</Title>
+      <ScreenIntro icon="wallet-outline" title="Your earnings" />
       <Hero eyebrow="SCHEDULED EARNINGS" title={money(scheduled)}>
         <Text style={{ color: "#DDEBE2", ...typography.subhead }}>
           Earned from completed deliveries. Payout is separate from customer

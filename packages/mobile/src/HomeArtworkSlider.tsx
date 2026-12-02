@@ -112,6 +112,7 @@ export function HomeArtworkSlider() {
               flexShrink: 0,
               overflow: "hidden",
             }}
+            aria-hidden={index !== current}
             accessibilityElementsHidden={index !== current}
             importantForAccessibility={
               index === current ? "auto" : "no-hide-descendants"

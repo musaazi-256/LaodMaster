@@ -47,7 +47,7 @@ try {
       .getByRole("button", { name: "Explore with a demo account", exact: true })
       .click();
     await page
-      .getByText(role === "customer" ? "A truck for" : "Your next move", {
+      .getByText(role === "customer" ? "A truck for" : "You’re offline", {
         exact: false,
       })
       .first()
@@ -86,7 +86,7 @@ try {
     }),
   ).toHaveAttribute("aria-pressed", "true");
   await expect(
-    customer.getByText("Household moves", { exact: true }),
+    customer.getByText("Moving home? We’ll carry it.", { exact: true }),
   ).toBeInViewport({ ratio: 1 });
   await customer.screenshot({ path: out + "/home-household-slide.png" });
   await customer
@@ -96,7 +96,7 @@ try {
     customer.getByRole("button", { name: "Next artwork", exact: true }),
   ).toBeDisabled();
   await expect(
-    customer.getByText("Business deliveries", { exact: true }),
+    customer.getByText("Keep your stock moving", { exact: true }),
   ).toBeInViewport({ ratio: 1 });
   await customer.screenshot({ path: out + "/home-business-slide.png" });
   await customer
@@ -150,6 +150,12 @@ try {
   await customer
     .getByRole("button", { name: "Order a cargo truck", exact: true })
     .click();
+  await expect(
+    customer.getByRole("button", {
+      name: "Continue to truck selection",
+      exact: true,
+    }),
+  ).toBeDisabled();
   await customer
     .getByRole("button", { name: "Choose pickup location", exact: true })
     .click();
@@ -181,6 +187,9 @@ try {
   await customer
     .getByLabel("Item 1 description", { exact: true })
     .fill("Furniture boxes");
+  await customer
+    .getByLabel("Item 1 unit weight (kg)", { exact: true })
+    .fill("20");
   await customer.getByRole("button", { name: "Done", exact: true }).click();
   await customer
     .getByRole("button", { name: "Add cargo item", exact: true })
@@ -192,6 +201,12 @@ try {
     .getByRole("radio", { name: "Item 2 to stop 2", exact: true })
     .click();
   await customer.getByRole("button", { name: "Done", exact: true }).click();
+  await customer
+    .getByRole("button", { name: "Payment & pairing", exact: true })
+    .click();
+  await expect(
+    customer.getByText(/Enter a valid name and phone number/),
+  ).toBeVisible();
   for (const i of [1, 2])
     await customer
       .getByRole("button", {
@@ -205,6 +220,27 @@ try {
       exact: true,
     })
     .click();
+  await customer
+    .getByRole("button", { name: "Edit cargo item 1", exact: true })
+    .click();
+  await customer
+    .getByLabel("Item 1 unit weight (kg)", { exact: true })
+    .fill("99999");
+  await customer.getByRole("button", { name: "Done", exact: true }).click();
+  await customer
+    .getByRole("button", { name: "Payment & pairing", exact: true })
+    .click();
+  await expect(customer.getByText(/The load exceeds this truck/)).toBeVisible();
+  await customer
+    .getByRole("button", { name: "Edit cargo item 1", exact: true })
+    .click();
+  await expect(
+    customer.getByLabel("Item 1 unit weight (kg)", { exact: true }),
+  ).toHaveValue("99999");
+  await customer
+    .getByLabel("Item 1 unit weight (kg)", { exact: true })
+    .fill("20");
+  await customer.getByRole("button", { name: "Done", exact: true }).click();
   await customer.screenshot({ path: out + "/cargo-contacts-web.png" });
   await customer
     .getByRole("button", { name: "Payment & pairing", exact: true })
@@ -221,6 +257,15 @@ try {
     .click();
   await customer
     .getByLabel("Driver short number", { exact: true })
+    .fill("9999");
+  await customer
+    .getByRole("button", { name: "Review order", exact: true })
+    .click();
+  await expect(
+    customer.getByText(/Check the driver number or choose automatic matching/),
+  ).toBeVisible();
+  await customer
+    .getByLabel("Driver short number", { exact: true })
     .fill("2001");
   await customer
     .getByRole("button", { name: "Check driver number", exact: true })
@@ -231,6 +276,9 @@ try {
   await customer
     .getByRole("button", { name: "Review order", exact: true })
     .click();
+  await expect(
+    customer.getByRole("button", { name: "Order a truck", exact: true }),
+  ).toBeDisabled();
   await customer
     .getByRole("switch", {
       name: "Accept cargo service acknowledgement",
@@ -302,16 +350,53 @@ try {
   ]) {
     await driver.getByRole("button", { name, exact: true }).click();
   }
+  const handover = driver.getByRole("button", {
+    name: "Confirm delivery complete",
+    exact: true,
+  });
+  await expect(handover).toBeDisabled();
+  const activeOrder = store
+    .snapshot("customer-1")
+    .orders.find((order) => order.stage === "offloading");
+  const tracking = store.cargoAction("customer-1", activeOrder.id, {
+    action: "share",
+  });
+  const recipient = await browser.newPage();
+  await recipient.goto(service + tracking.path);
+  await expect(
+    recipient.getByRole("heading", { name: "Delivery updates" }),
+  ).toBeVisible();
+  await expect(recipient.getByText(/Current stop/)).toContainText(
+    "Nakawa Market",
+  );
+  await expect(recipient.getByText(/Last update/)).toBeVisible();
+  store.cargoAction("customer-1", activeOrder.id, { action: "revoke-share" });
+  await recipient.reload();
+  await expect(
+    recipient.getByText(/Ask the person who booked the delivery/),
+  ).toBeVisible();
+  await recipient.close();
   const codeText = await customer.getByText(/Demo handover code:/).innerText();
+  const correctPin = codeText.match(/\d{4}/)[0];
   await driver
     .getByLabel("Recipient handover PIN", { exact: true })
-    .fill(codeText.match(/\d{4}/)[0]);
+    .fill("0000");
+  await expect(handover).toBeDisabled();
   await driver
     .getByRole("switch", {
       name: "Cargo handed over to recipient",
       exact: true,
     })
     .click();
+  await handover.click();
+  await expect(
+    driver.getByText("The recipient handover code is incorrect.", {
+      exact: true,
+    }),
+  ).toBeVisible();
+  await driver
+    .getByLabel("Recipient handover PIN", { exact: true })
+    .fill(correctPin);
   await driver
     .getByRole("button", { name: "Confirm delivery complete", exact: true })
     .click();
@@ -321,6 +406,7 @@ try {
   await driver
     .getByRole("button", { name: "Start offloading", exact: true })
     .click();
+  await expect(handover).toBeDisabled();
   await driver
     .getByRole("switch", {
       name: "Cargo handed over to recipient",
@@ -517,6 +603,7 @@ try {
     amount: cashQuote.total,
   });
   await customer.reload();
+  await customer.getByRole("tab", { name: "Orders", exact: true }).click();
   await customer
     .getByRole("button", { name: "View order " + cashOrder.id, exact: true })
     .click();

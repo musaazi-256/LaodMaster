@@ -69,7 +69,32 @@ const advance = (...stages) => async (api) => {
 };
 const openOrder = (tabName) => [tab(tabName), async (p) => p.getByText(live.id).first().click(), { wait: 2500 }];
 const tripPage = (tabName) => ({ steps: [async (p) => p.goto("http://localhost:4000/operations/trips/" + live.id), { wait: 3000 }, ...(tabName ? [{ click: tabName }] : [])] });
-const W = (n) => [go("Continue", 2500), ...["Cargo & contacts", "Payment & pairing", "Review order"].slice(0, n - 1).map((t) => go(t, 2500))];
+const press = (page, name) => page.getByRole("button", { name, exact: true }).click();
+export async function continueWithLocations(page) {
+  const next = page.getByRole("button", { name: "Continue to truck selection", exact: true });
+  if (await next.isDisabled()) {
+    await press(page, "Choose pickup location");
+    await press(page, "Select Ntinda Shopping Centre");
+    await press(page, "Choose destination");
+    await press(page, "Select Nakawa Market");
+  }
+  await next.click();
+}
+export async function continueWithCargo(page) {
+  await press(page, "Edit cargo item 1");
+  const description = page.getByLabel("Item 1 description", { exact: true });
+  if (!(await description.inputValue()).trim()) await description.fill("Boxed shop stock");
+  const weight = page.getByLabel("Item 1 unit weight (kg)", { exact: true });
+  if (!(Number(await weight.inputValue()) > 0)) await weight.fill("20");
+  await press(page, "Done");
+  const recipient = page.getByLabel("Stop 1 recipient name", { exact: true });
+  if (!(await recipient.inputValue()).trim()) await press(page, "Use me as recipient at stop 1");
+  await press(page, "Payment & pairing");
+}
+const W = (n) => [
+  continueWithLocations,
+  ...[go("Cargo & contacts", 2500), continueWithCargo, go("Review order", 2500)].slice(0, n - 1),
+];
 const banner = go("Review request", 2500);
 
 // Every other admin state: tabs, dialogs, menus and confirmations, plus each

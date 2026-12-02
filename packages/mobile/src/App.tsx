@@ -140,7 +140,7 @@ function Navigator() {
         )}
         <Stack.Navigator
           screenOptions={{
-            headerStyle: { backgroundColor: C.paper },
+            headerStyle: { backgroundColor: C.white },
             headerTintColor: C.ink,
             headerShadowVisible: false,
             headerTitleStyle: {

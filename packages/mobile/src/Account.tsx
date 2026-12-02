@@ -21,6 +21,7 @@ import {
   Label,
   Row,
   Screen,
+  ScreenIntro,
   Section,
   Title,
   s,
@@ -31,13 +32,8 @@ export function Account() {
   const [more, setMore] = useState(false);
   const nav = useNavigation<NativeStackNavigationProp<RootStack>>();
   return (
-    <Screen plain>
-      <Text
-        accessibilityRole="header"
-        style={[typography.title, { color: C.ink, marginBottom: 20 }]}
-      >
-        Account
-      </Text>
+    <Screen>
+      <ScreenIntro icon="person-outline" title="Account" />
       <Pressable
         accessibilityRole="button"
         accessibilityLabel="View your profile"
@@ -46,8 +42,11 @@ export function Account() {
           flexDirection: "row",
           alignItems: "center",
           gap: 14,
-          paddingVertical: 8,
-          marginBottom: 24,
+          padding: 16,
+          borderRadius: 20,
+          backgroundColor: C.mint,
+          borderWidth: 1,
+          borderColor: C.line,
         }}
       >
         <View
@@ -55,7 +54,7 @@ export function Account() {
             width: 54,
             height: 54,
             borderRadius: 27,
-            backgroundColor: C.mint,
+            backgroundColor: C.white,
             alignItems: "center",
             justifyContent: "center",
           }}
@@ -76,14 +75,7 @@ export function Account() {
         </View>
         <Icon name="chevron-forward" size={18} color={C.muted} />
       </Pressable>
-      <View
-        style={{
-          borderWidth: 1,
-          borderColor: C.line,
-          borderRadius: 16,
-          paddingHorizontal: 16,
-        }}
-      >
+      <Card style={{ gap: 0, paddingVertical: 0 }}>
         <MenuRow
           compact
           icon="person-outline"
@@ -123,7 +115,7 @@ export function Account() {
             onPress={() => nav.navigate("SavedPlaces")}
           />
         )}
-      </View>
+      </Card>
       <Pressable
         accessibilityRole="button"
         accessibilityLabel="More account options"
@@ -134,10 +126,14 @@ export function Account() {
           flexDirection: "row",
           alignItems: "center",
           justifyContent: "space-between",
-          marginTop: 8,
+          paddingHorizontal: 16,
+          borderRadius: 16,
+          borderWidth: 1,
+          borderColor: C.line,
+          backgroundColor: C.white,
         }}
       >
-        <Text style={s.small}>More account options</Text>
+        <Text style={s.link}>More account options</Text>
         <Icon
           name={more ? "chevron-up" : "chevron-down"}
           size={18}
@@ -145,7 +141,7 @@ export function Account() {
         />
       </Pressable>
       {more && (
-        <View style={{ borderTopWidth: 1, borderColor: C.line }}>
+        <Card style={{ gap: 0, paddingVertical: 0 }}>
           <MenuRow
             compact
             icon="options-outline"
@@ -193,7 +189,7 @@ export function Account() {
             title="Settings & privacy"
             onPress={() => nav.navigate("Preferences")}
           />
-        </View>
+        </Card>
       )}
       <Pressable
         accessibilityRole="button"
@@ -203,7 +199,7 @@ export function Account() {
           flexDirection: "row",
           alignItems: "center",
           gap: 14,
-          marginTop: 18,
+          paddingHorizontal: 16,
         }}
         onPress={() =>
           Alert.alert(
@@ -219,7 +215,7 @@ export function Account() {
         <Icon name="log-out-outline" size={22} color={C.muted} />
         <Text style={[typography.subhead, { color: C.ink }]}>Log out</Text>
       </Pressable>
-      <Text style={[s.small, { marginTop: 18 }]}>
+      <Text style={[s.small, { marginHorizontal: 16 }]}>
         App demo. No real transactions.
       </Text>
     </Screen>
@@ -262,11 +258,11 @@ export function Settings({
         </>
       }
     >
-      <Title>Your demo setup.</Title>
-      <Body muted>
-        Both apps must connect to the same demo service. These are separate
-        synthetic accounts, not production sign-in.
-      </Body>
+      <ScreenIntro
+        icon="options-outline"
+        title="Demo connection"
+        detail="Connect both apps to the same service to test orders across roles."
+      />
       <Card>
         <Field
           label="Demo service URL"
@@ -332,7 +328,7 @@ export function Profile() {
   const [saved, setSaved] = useState(false);
   return (
     <Screen>
-      <Title>Your profile</Title>
+      <ScreenIntro icon="person-outline" title="Personal details" />
       <Card>
         <Field
           label="Your name"
@@ -369,8 +365,7 @@ export function Help({
 }: NativeStackScreenProps<RootStack, "Help">) {
   return (
     <Screen>
-      <Label>WE’RE HERE FOR YOUR MOVE</Label>
-      <Title>{"A little help\ngoes a long way."}</Title>
+      <ScreenIntro icon="headset-outline" title="Help with LoadMaster" />
       {[
         [
           "How do I order a truck?",
@@ -420,13 +415,13 @@ export function Support({
   const id = route.params?.orderId;
   return (
     <Screen>
-      <Label>LET’S SORT IT OUT</Label>
-      <Title>{"Tell us what\nhappened."}</Title>
-      <Body muted>
-        {id
-          ? `Your report will be saved against ${id} and visible in the demo record.`
-          : "Your support case will be saved and visible to the demo operations team."}
-      </Body>
+      <ScreenIntro
+        icon="chatbubble-ellipses-outline"
+        title={id ? "Report an order issue" : "Contact support"}
+        detail={
+          id ? `Order ${id}` : "Your case goes to the demo operations team."
+        }
+      />
       <Card>
         <Field
           label="Describe the issue"

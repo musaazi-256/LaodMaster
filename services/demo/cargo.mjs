@@ -352,8 +352,19 @@ export class CargoStore extends PlatformStore {
       "Complete offloading at the current stop first.",
     );
     const stop = o.cargoPlan.stops[o.currentStop];
+    check(
+      !b.stopId || b.stopId === stop.id,
+      "STOP_CONFLICT",
+      "Confirm handover for the current stop.",
+      409,
+    );
     check(b.confirmed === true, "HANDOVER_REQUIRED", "Confirm cargo handover.");
     if (stop.pinRequired) {
+      check(
+        /^\d{4}$/.test(String(b.pin || "")),
+        "PIN_REQUIRED",
+        "Enter the four-digit recipient code.",
+      );
       check(
         stop.pinAttempts < 5,
         "PIN_LOCKED",
@@ -693,6 +704,7 @@ export class CargoStore extends PlatformStore {
     return {
       id: o.id,
       stage: o.stage,
+      currentStop: o.currentStop || 0,
       pickup: o.quote.pickup.name,
       destination: o.quote.destination.name,
       stops: o.cargoPlan?.stops.map((s) => ({

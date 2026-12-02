@@ -15,8 +15,9 @@ import type { RootStack } from "./navigation";
 import { useAction, useDemo } from "./state";
 import { success } from "./successes";
 import { CargoScreen, CargoCard, CargoButton, cs } from "./CargoUI";
-import { ErrorBox, Field, Icon } from "./ui";
+import { Badge, ErrorBox, Field, Hero, Icon } from "./ui";
 import { customerTheme as T } from "./customerTheme";
+import { paymentLabel, paymentTone } from "./components";
 import { WalletSheet } from "./WalletSheet";
 export function CargoPayment({ order: o }: { order: Order }) {
   const { client, data, account } = useDemo();
@@ -104,28 +105,26 @@ export function CargoPayment({ order: o }: { order: Order }) {
         </>
       }
     >
-      <CargoCard>
-        <Text style={cs.muted}>SIMULATED PAYMENT · NO REAL MONEY</Text>
-        <Text style={[cs.title, { ...typography.title }]}>
-          {money(o.quote.total)}
-        </Text>
-        <Text style={cs.heading}>
+      <Hero eyebrow="Simulated payment" title={money(o.quote.total)}>
+        <Badge tone={paymentTone(o.payment.status)}>
+          {paymentLabel(o.payment.status)}
+        </Badge>
+        <Text style={[typography.label, { color: T.white }]}>
           {methodLabels[o.method]}
           {o.method === "external_wallet"
             ? " · " + o.cargoPlan?.externalWalletName
             : ""}
         </Text>
-        <Text style={cs.body}>{o.payment.status}</Text>
-        <Text style={cs.muted}>
+        <Text style={[typography.subhead, { color: "#DDEBE2" }]}>
           {o.payment.message || "Payment follows delivery handover."}
         </Text>
         {pending && (
-          <Text style={cs.muted}>
+          <Text style={[typography.subhead, { color: "#DDEBE2" }]}>
             Check the existing payment before retrying. Finance can also confirm
             it from the provider report.
           </Text>
         )}
-      </CargoCard>
+      </Hero>
       <WalletSheet visible={walletOpen} onClose={() => setWalletOpen(false)} />
       {recipient && !paid && (
         <CargoCard>

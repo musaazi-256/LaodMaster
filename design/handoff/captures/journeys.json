@@ -479,7 +479,7 @@
   "steps": [
    {
     "lane": "admin",
-    "label": "Trips: find LM-8895AB7C (assigned to Brian).",
+    "label": "Trips: find LM-2DB3A206 (assigned to Brian).",
     "screen": "j-trip-reassign-01",
     "col": 0
    },
@@ -901,7 +901,7 @@
    },
    {
     "lane": "customer",
-    "label": "Locations: map with the pickup pin, “Where is the cargo?” and “Where is it going?” prefilled from saved places, plus recent destinations. Next: Continue.",
+    "label": "Locations: map with the pickup pin, “Where is the cargo?” and “Where is it going?” Choose both locations to continue.",
     "screen": "j-home-order-02",
     "col": 1
    },

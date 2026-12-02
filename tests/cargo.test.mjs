@@ -98,11 +98,20 @@ test("multi-stop PINs are customer-only, failed codes do not advance and every s
   toStop(s, o);
   assert.equal(s.snapshot("driver-1").orders[0].demoHandoverCodes, undefined);
   assert.throws(
+    () => s.advance("driver-1", o.id, { stage: "delivered", confirmed: false }),
+    (e) => e.code === "HANDOVER_REQUIRED",
+  );
+  assert.throws(
+    () => s.advance("driver-1", o.id, { stage: "delivered", confirmed: true }),
+    (e) => e.code === "PIN_REQUIRED",
+  );
+  assert.equal(o.cargoPlan.stops[0].pinAttempts, 0);
+  assert.throws(
     () =>
       s.advance("driver-1", o.id, {
         stage: "delivered",
         confirmed: true,
-        pin: "wrong",
+        pin: "0000",
       }),
     (e) => e.code === "PIN_INVALID",
   );
@@ -417,7 +426,12 @@ test("public recipient link exposes only its payment and rejects unaccepted char
     });
     assert.equal(r.status, 200);
     assert.equal(o.payment.status, "paid");
-    assert.equal((await fetch(base + "/pay/" + "a".repeat(32))).status, 404);
+    const expired = await fetch(base + "/pay/" + "a".repeat(32));
+    assert.equal(expired.status, 404);
+    assert.match(
+      await expired.text(),
+      /Ask the person who booked the delivery for a new payment link/,
+    );
   } finally {
     await new Promise((resolve) => server.close(resolve));
   }

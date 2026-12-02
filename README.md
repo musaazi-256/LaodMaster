@@ -51,7 +51,7 @@ npm run admin:build
 npm run test:ios # booted iPhone simulator, API + both Metro servers required
 ```
 
-All 37 tests pass. `npm run test:ui` validates the connected customer → driver → payment → admin refund journey; it requires the two browser previews on ports 8091/8092 (`npm run preview --workspace @loadmaster/customer` and corresponding driver command), Google Chrome and permission to open loopback ports.
+`npm test` runs the current automated suite. `npm run test:ui` validates the connected customer → driver → payment → admin refund journey; it requires the two browser previews on ports 8091/8092 (`npm run preview --workspace @loadmaster/customer` and corresponding driver command), Google Chrome and permission to open loopback ports.
 
 See [native testing](docs/native-testing.md), [build scope](docs/full-build-scope.md) and [validation evidence](audits/v2/validation.md).
 

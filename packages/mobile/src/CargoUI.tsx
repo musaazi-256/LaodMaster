@@ -13,7 +13,7 @@ import {
   type ViewStyle,
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
-import { ErrorBox, Field, Icon } from "./ui";
+import { Button, Card, ErrorBox, Field, Icon, s } from "./ui";
 import { customerTheme as T } from "./customerTheme";
 import {
   CancelDriverArt,
@@ -75,9 +75,7 @@ export function CargoScreen({
           keyboardShouldPersistTaps="handled"
           keyboardDismissMode="on-drag"
           contentContainerStyle={
-            topHero
-              ? { paddingBottom: 28, gap: 10 }
-              : { padding: 14, gap: 12, paddingBottom: 28 }
+            topHero ? { paddingBottom: 28, gap: 10 } : s.content
           }
         >
           {topHero ? (
@@ -124,7 +122,7 @@ export function CargoCard({
   children: React.ReactNode;
   style?: StyleProp<ViewStyle>;
 }) {
-  return <View style={[cs.card, style]}>{children}</View>;
+  return <Card style={style}>{children}</Card>;
 }
 
 /** Continuous content section for routes, contacts and trip details. */
@@ -166,54 +164,16 @@ export function CargoButton({
   disabled?: boolean;
 }) {
   return (
-    <Pressable
-      accessibilityRole="button"
-      accessibilityState={{ disabled }}
-      android_ripple={{ color: secondary ? "#08744322" : "#FFFFFF33" }}
-      disabled={disabled}
+    <Button
+      title={title}
       onPress={onPress}
-      style={({ pressed }) => [
-        cs.button,
-        danger && { backgroundColor: T.danger },
-        secondary &&
-          !danger && {
-            backgroundColor: "#F3F4F6",
-            borderWidth: 1,
-            borderColor: "#E5E7EB",
-          },
-        secondary &&
-          danger && {
-            backgroundColor: T.danger,
-          },
-        disabled &&
-          !secondary &&
-          !danger && {
-            backgroundColor: "#E5E7EB",
-          },
-        (pressed || disabled) && { opacity: disabled ? 0.65 : 0.78 },
-      ]}
-    >
-      <Text
-        style={{
-          ...typography.label,
-          fontWeight: "600",
-          color: danger
-            ? "white"
-            : secondary
-              ? T.ink
-              : disabled
-                ? "#6B7280"
-                : "white",
-          textAlign: "center",
-        }}
-      >
-        {title}
-      </Text>
-    </Pressable>
+      secondary={secondary && !danger}
+      danger={danger}
+      disabled={disabled}
+    />
   );
 }
 
-/** Progress bar + light-green bordered vehicle box from Reference Images 1 & 2 */
 export function StatusProgressBanner({
   headline,
   progress,
@@ -490,14 +450,14 @@ export function PromoModal({
 
 export const cs = StyleSheet.create({
   header: {
-    paddingHorizontal: 18,
-    paddingVertical: 14,
+    paddingHorizontal: 16,
+    paddingVertical: 12,
     backgroundColor: "white",
     flexDirection: "row",
     alignItems: "center",
     gap: 12,
     borderBottomWidth: 1,
-    borderColor: "#EDF0F3",
+    borderColor: T.border,
   },
   title: {
     ...typography.section,
@@ -509,7 +469,7 @@ export const cs = StyleSheet.create({
     width: metrics.touch,
     height: metrics.touch,
     borderRadius: 20,
-    backgroundColor: "#F3F4F6",
+    backgroundColor: T.statusBoxBg,
     alignItems: "center",
     justifyContent: "center",
   },
@@ -567,34 +527,7 @@ export const cs = StyleSheet.create({
     color: T.ink,
     letterSpacing: -0.3,
   },
-  card: {
-    padding: 18,
-    gap: 12,
-    backgroundColor: "white",
-    borderRadius: 22,
-    shadowColor: "#0F172A",
-    shadowOpacity: 0.04,
-    shadowRadius: 10,
-    shadowOffset: { width: 0, height: 2 },
-    elevation: 1,
-  },
-  button: {
-    backgroundColor: T.green,
-    minHeight: 52,
-    paddingVertical: 14,
-    paddingHorizontal: 20,
-    borderRadius: 999,
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  footer: {
-    paddingHorizontal: 18,
-    paddingVertical: 14,
-    gap: 10,
-    borderTopWidth: 1,
-    borderColor: "#EAECEF",
-    backgroundColor: "white",
-  },
+  footer: s.footer,
   row: { flexDirection: "row", gap: 10, alignItems: "center" },
   link: { ...typography.subhead, fontWeight: "600", color: T.green },
   pill: {

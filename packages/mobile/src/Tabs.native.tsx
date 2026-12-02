@@ -58,6 +58,7 @@ function DriverTabs() {
       backBehavior="history"
       screenOptions={({ route }) => ({
         headerShown: false,
+        tabBarLabelVisibilityMode: "labeled",
         tabBarActiveTintColor: C.green,
         tabBarInactiveTintColor: C.muted,
         tabBarIcon:

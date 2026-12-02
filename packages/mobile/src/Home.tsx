@@ -1,9 +1,8 @@
-import { typography } from "./mobileDesign";
+import { metrics } from "./mobileDesign";
 import React from "react";
 import { Pressable, Switch, Text, View } from "react-native";
 import { useNavigation } from "@react-navigation/native";
 import type { NativeStackNavigationProp } from "@react-navigation/native-stack";
-import { LinearGradient } from "expo-linear-gradient";
 import { money, stageLabels, terminal } from "../../contracts/src";
 import type { RootStack } from "./navigation";
 import { useDemo, useAction } from "./state";
@@ -32,19 +31,14 @@ export function Home() {
   return role === "customer" ? <CustomerHome /> : <DriverHome />;
 }
 function Greeting() {
-  const { data, role } = useDemo();
+  const { data } = useDemo();
   const nav = useNavigation<NativeStackNavigationProp<RootStack>>();
   return (
     <Row style={{ justifyContent: "space-between" }}>
-      <View style={{ gap: 5 }}>
-        <Label>
-          LOADMASTER / {role === "driver" ? "DRIVER" : "CARGO, CONNECTED"}
-        </Label>
-        <Text
-          style={{ ...typography.section, fontWeight: "700", color: C.ink }}
-        >
-          Hello, {data?.profile.name.split(" ")[0] || "there"}{" "}
-          <Text style={{ color: C.green }}>↗</Text>
+      <View style={{ flex: 1, gap: 4 }}>
+        <Label>Driver</Label>
+        <Text accessibilityRole="header" style={s.h1}>
+          Hello, {data?.profile.name.split(" ")[0] || "there"}
         </Text>
       </View>
       <Pressable
@@ -52,10 +46,12 @@ function Greeting() {
         accessibilityLabel="View updates"
         onPress={() => nav.navigate("Notifications")}
         style={{
-          width: 43,
-          height: 43,
+          width: metrics.touch,
+          height: metrics.touch,
           borderRadius: 22,
-          backgroundColor: C.mint,
+          backgroundColor: C.white,
+          borderWidth: 1,
+          borderColor: C.line,
           alignItems: "center",
           justifyContent: "center",
         }}
@@ -78,50 +74,12 @@ function DriverHome() {
   return (
     <Screen>
       <Greeting />
-      <Card>
-        <Label>YOUR DRIVER PAIRING NUMBER</Label>
-        <Text
-          selectable
-          style={{ ...typography.headline, fontWeight: "700", color: C.green }}
-        >
-          {profile?.pairCode || "Loading…"}
-        </Text>
-        <Text style={s.small}>
-          A customer can enter this number. You must still be online, eligible
-          and accept the request.
-        </Text>
-      </Card>
       <ErrorBox message={error} onRetry={() => void refresh()} />
-      <Row>
-        <View style={{ flex: 1, gap: 6 }}>
-          <Title>
-            {active
-              ? "A good move,\nin progress."
-              : profile?.online
-                ? "Ready for your\nnext move."
-                : "Your next move\nstarts here."}
-          </Title>
-        </View>
-        <Badge tone={profile?.online ? "green" : "neutral"}>
-          {profile?.online ? "ONLINE" : "OFFLINE"}
-        </Badge>
-      </Row>
-      {!profile?.verified && (
-        <Card style={{ backgroundColor: "#FFF6E5" }}>
-          <Title small>Finish account verification</Title>
-          <Body>
-            Verified documents and vehicle details are required to receive
-            orders.
-          </Body>
-          <Button
-            title="View verification"
-            onPress={() => nav.navigate("Verification")}
-          />
-        </Card>
-      )}
-      <MapCanvas order={active} height={235} />
       <Card>
         <Row style={{ justifyContent: "space-between" }}>
+          <View style={s.iconCircle}>
+            <Icon name="power-outline" color={C.green} />
+          </View>
           <View style={{ gap: 5, flex: 1 }}>
             <Title small>
               {profile?.online ? "You’re online" : "You’re offline"}
@@ -145,6 +103,19 @@ function DriverHome() {
         </Row>
         <ErrorBox message={action.error} />
       </Card>
+      {profile && !profile.verified && (
+        <Card style={{ backgroundColor: "#FFF6E5" }}>
+          <Title small>Finish account verification</Title>
+          <Body>
+            Verified documents and vehicle details are required to receive
+            orders.
+          </Body>
+          <Button
+            title="View verification"
+            onPress={() => nav.navigate("Verification")}
+          />
+        </Card>
+      )}
       {active ? (
         <Card>
           <Badge>YOUR CURRENT DELIVERY</Badge>
@@ -157,7 +128,10 @@ function DriverHome() {
           />
         </Card>
       ) : offer ? (
-        <Hero eyebrow="NEW CARGO REQUEST" title="A new move is waiting.">
+        <Hero
+          eyebrow="New cargo request"
+          title={money(offer.financial.earning)}
+        >
           <View
             style={{
               backgroundColor: "white",
@@ -166,10 +140,11 @@ function DriverHome() {
               gap: 14,
             }}
           >
+            <Label>Estimated earnings</Label>
             <RouteSummary order={offer} compact />
             {left !== null && (
               <Badge tone={left <= 10 ? "red" : "amber"}>
-                {`RESPOND IN ${Math.floor(left / 60)}:${String(left % 60).padStart(2, "0")} · OR IT GOES TO ANOTHER DRIVER`}
+                {`Respond in ${Math.floor(left / 60)}:${String(left % 60).padStart(2, "0")}`}
               </Badge>
             )}
             <Row style={{ justifyContent: "space-between" }}>
@@ -182,66 +157,51 @@ function DriverHome() {
             />
           </View>
         </Hero>
-      ) : (
+      ) : profile?.online ? (
         <Card>
-          <View
-            style={{
-              backgroundColor: profile?.online ? "#EEF7F2" : "#F3F4F6",
-              borderWidth: 1,
-              borderColor: profile?.online ? "#68B684" : C.line,
-              borderRadius: 16,
-              padding: 14,
-              flexDirection: "row",
-              alignItems: "center",
-              gap: 14,
-            }}
-          >
-            <TruckFrontArt size={56} />
+          <Row>
+            <TruckFrontArt size={48} />
             <View style={{ flex: 1, gap: 4 }}>
-              <Title small>
-                {profile?.online
-                  ? "Listening for orders"
-                  : "Take a moment. Then make a move."}
-              </Title>
-              <Body muted>
-                {profile?.online
-                  ? "No suitable request right now. Keep this app open while testing."
-                  : "You won’t receive new requests while offline."}
-              </Body>
+              <Title small>Listening for orders</Title>
+              <Body muted>No suitable requests right now.</Body>
             </View>
-          </View>
+          </Row>
         </Card>
-      )}
-      <Section title="Your day at a glance" />
-      <Row>
-        <Card style={{ flex: 1 }}>
+      ) : null}
+      <MapCanvas order={active} height={220} />
+      <Section title="Delivery summary" />
+      <Row style={{ alignItems: "stretch" }}>
+        <Card style={{ flex: 1, gap: 6 }}>
           <Label>Completed</Label>
-          <Text
-            style={{ ...typography.title, fontWeight: "700", color: C.ink }}
-          >
-            {completed.length}
-          </Text>
-          <Text style={s.small}>demo deliveries</Text>
+          <Text style={s.h2}>{completed.length}</Text>
         </Card>
-        <LinearGradient
-          colors={["#173F30", "#08784D"]}
-          style={{ flex: 1, padding: 18, borderRadius: 20, gap: 14 }}
-        >
-          <Label color={C.lime}>Earned</Label>
-          <Text
-            style={{ ...typography.section, fontWeight: "700", color: "white" }}
-          >
+        <Card style={{ flex: 1, gap: 6, backgroundColor: C.mint }}>
+          <Label>Earned</Label>
+          <Text style={[s.h2, { color: C.green }]}>
             {profile?.preferences?.hideAmounts ? "UGX ••••••" : money(earnings)}
           </Text>
-          <Text style={{ ...typography.caption, color: "#D7E9DA" }}>
-            Payout status in Earnings
-          </Text>
-        </LinearGradient>
+        </Card>
       </Row>
       <Card>
         <Row>
+          <View style={s.iconCircle}>
+            <Icon name="key-outline" color={C.green} />
+          </View>
+          <View style={{ flex: 1, gap: 4 }}>
+            <Label>Driver pairing number</Label>
+            <Text selectable style={s.h2}>
+              {profile?.pairCode || "Loading…"}
+            </Text>
+          </View>
+        </Row>
+        <Text style={s.small}>
+          Share this number with a customer who wants to request you directly.
+        </Text>
+      </Card>
+      <Card>
+        <Row>
           <View style={{ flex: 1, gap: 6 }}>
-            <Label>YOUR REGISTERED TRUCK</Label>
+            <Label>Registered truck</Label>
             <Title small>{profile?.vehicle || "Loading vehicle…"}</Title>
             <Text style={s.small}>
               {profile?.plate} ·{" "}

@@ -30,10 +30,12 @@ import {
   Empty,
   ErrorBox,
   Field,
+  Hero,
   Icon,
   Label,
   Row,
   Screen,
+  ScreenIntro,
   Section,
   Title,
   s,
@@ -70,11 +72,11 @@ export function Vehicle() {
         </>
       }
     >
-      <Title>{"Your vehicle.\nYour next move."}</Title>
-      <Body muted>
-        Changing vehicle details requires a new review. Finish any current
-        delivery first.
-      </Body>
+      <ScreenIntro
+        icon="car-outline"
+        title="Register your truck"
+        detail="Finish any current delivery before submitting changes for review."
+      />
       {saved && <Badge>Vehicle submitted for review</Badge>}
       <Card>
         <Field
@@ -193,10 +195,11 @@ export function Documents({
   };
   return (
     <Screen>
-      <Title>Ready for the road.</Title>
-      <Badge tone={p?.verified ? "green" : "amber"}>
-        {p?.verified ? "DRIVER APPROVED" : "ACCOUNT REVIEW REQUIRED"}
-      </Badge>
+      <ScreenIntro icon="shield-checkmark-outline" title="Driver verification">
+        <Badge tone={p?.verified ? "green" : "amber"}>
+          {p?.verified ? "Driver approved" : "Account review required"}
+        </Badge>
+      </ScreenIntro>
       <Card>
         <Label>REGISTERED VEHICLE</Label>
         <Title small>{p?.vehicle || "Add your vehicle"}</Title>
@@ -284,11 +287,11 @@ export function PaymentMethods() {
   const methods = data?.profile.paymentMethods || [];
   return (
     <Screen>
-      <Title>{"Your payment\nmethods."}</Title>
-      <Body muted>
-        Saved demo methods only. No real card number, security code or Mobile
-        Money PIN is collected.
-      </Body>
+      <ScreenIntro
+        icon="card-outline"
+        title="Saved methods"
+        detail="Use synthetic payment details for this demo."
+      />
       <ErrorBox message={action.error} />
       {methods.map((m) => (
         <Card key={m.id}>
@@ -441,8 +444,11 @@ export function SavedPlaces() {
   const [placeId, setPlaceId] = useState("ntinda");
   return (
     <Screen>
-      <Title>Your familiar places.</Title>
-      <Body muted>Save frequently used demo locations for future orders.</Body>
+      <ScreenIntro
+        icon="bookmark-outline"
+        title="Saved places"
+        detail="Save frequently used locations for pickup and drop-off."
+      />
       <ErrorBox message={action.error} />
       {data?.savedPlaces?.map((p) => (
         <Card key={p.id}>
@@ -516,7 +522,9 @@ export function Notifications({
   return (
     <Screen>
       <Row style={{ justifyContent: "space-between" }}>
-        <Title>Your updates.</Title>
+        <View style={{ flex: 1 }}>
+          <ScreenIntro icon="notifications-outline" title="Your updates" />
+        </View>
         <Pressable
           accessibilityRole="button"
           onPress={() =>
@@ -571,7 +579,7 @@ export function Preferences() {
   const p = data?.profile;
   return (
     <Screen>
-      <Title>Make it yours.</Title>
+      <ScreenIntro icon="options-outline" title="Your preferences" />
       <ErrorBox message={action.error} />
       <Card>
         {[
@@ -649,7 +657,7 @@ export function Password() {
   const [saved, setSaved] = useState(false);
   return (
     <Screen>
-      <Title>Change password.</Title>
+      <ScreenIntro icon="lock-closed-outline" title="Update your password" />
       <Card>
         <Field
           label="Current password"
@@ -713,25 +721,25 @@ export function PayoutRequests() {
   const total = data?.payoutBalance?.unpaid ?? 0;
   return (
     <Screen>
-      <Title>Withdraw earnings</Title>
-      <Card>
-        <Label>UNPAID EARNINGS</Label>
-        <Title>{money(total)}</Title>
-        <Body muted>
-          Choose an amount and destination. Office reviews your request, then
-          finance sends your payment. The payout record shows the provider
-          charge, who covers it, and the amount you receive. Charges are
-          confirmed by finance. Payments are simulated in this demo.
-        </Body>
-        {active && (
+      <ScreenIntro icon="wallet-outline" title="Withdraw earnings" />
+      <Hero eyebrow="Unpaid earnings" title={money(total)}>
+        <Label color={C.lime}>
+          Available to withdraw · {money(data?.payoutBalance?.available || 0)}
+        </Label>
+      </Hero>
+      {active && (
+        <Card>
+          <Badge tone="amber">Withdrawal in progress</Badge>
           <Body muted>
             {money(active.amount)} reserved in request {active.id} ·{" "}
-            {active.status}. Complete this request before submitting another.
+            {active.status}. Resolve this request before submitting another.
           </Body>
-        )}
+        </Card>
+      )}
+      <Card>
+        <Title small>Request a payout</Title>
         <Body muted>
-          Available after reservations ·{" "}
-          {money(data?.payoutBalance?.available || 0)}
+          Operations reviews requests before finance simulates payment.
         </Body>
         <Field
           hint="Enter the amount to remove from your earnings. If you cover a provider charge, it is deducted from this amount."
@@ -905,7 +913,7 @@ export function Rewards() {
   const code = "LM-" + data?.profile.id.slice(-6).toUpperCase();
   return (
     <Screen>
-      <Title>{"A good move\nis worth sharing."}</Title>
+      <ScreenIntro icon="gift-outline" title="Referrals & rewards" />
       <Card style={{ alignItems: "center", gap: 12 }}>
         <PromoBadgeArt size={84} />
         <Label>YOUR DEMO REFERRAL CODE</Label>
@@ -971,7 +979,7 @@ export function SupportCases() {
   const tickets = data?.tickets || [];
   return (
     <Screen>
-      <Title>{"Your support\nconversations."}</Title>
+      <ScreenIntro icon="chatbubbles-outline" title="Your support cases" />
       {tickets.length ? (
         tickets
           .slice()

@@ -26,6 +26,7 @@ export function LabeledTabs() {
       backBehavior={Platform.OS === "web" ? undefined : "history"}
       screenOptions={({ route }) => ({
         headerShown: false,
+        tabBarAccessibilityLabel: route.name,
         tabBarLabelVisibilityMode: "labeled",
         tabBarLabelPosition: "below-icon",
         tabBarActiveTintColor: C.green,
@@ -38,18 +39,21 @@ export function LabeledTabs() {
           paddingBottom: Math.max(insets.bottom, 8),
         },
         tabBarLabelStyle: { ...typography.caption, fontWeight: "600" },
-        tabBarIcon: ({ color, focused }) => (
-          <View
-            style={{
-              backgroundColor: focused ? C.mint : "transparent",
-              borderRadius: 12,
-              paddingHorizontal: 12,
-              paddingVertical: 4,
-            }}
-          >
+        tabBarIcon: ({ color, focused }) =>
+          Platform.OS === "web" ? (
+            <View
+              style={{
+                backgroundColor: focused ? C.mint : "transparent",
+                borderRadius: 12,
+                paddingHorizontal: 12,
+                paddingVertical: 4,
+              }}
+            >
+              <Icon name={icons[route.name]} size={21} color={color} />
+            </View>
+          ) : (
             <Icon name={icons[route.name]} size={21} color={color} />
-          </View>
-        ),
+          ),
       })}
     >
       <Tab.Screen name="Home" component={Home} />

@@ -84,23 +84,9 @@ export function Locations({
               return;
             }
           }
-          const defaultPick =
-            data?.places.find((p) => p.name.toLowerCase().includes("ntinda")) ||
-            data?.places[0];
-          const defaultDest =
-            data?.places.find(
-              (p) =>
-                p.id !== defaultPick?.id &&
-                (p.name.toLowerCase().includes("nakawa") ||
-                  p.name.toLowerCase().includes("kampala")),
-            ) ||
-            data?.places.find((p) => p.id !== defaultPick?.id) ||
-            data?.places[1];
-          setPickup(defaultPick);
-          setDestination(defaultDest);
         })
         .catch(() => {});
-  }, [account, repeated, data?.places]);
+  }, [account, repeated]);
   const select = (p: Place, kind = target) => {
     const nextPickup = kind === "pickup" ? p : pickup;
     const nextDestination = kind === "destination" ? p : destination;
@@ -149,27 +135,8 @@ export function Locations({
     }
   };
   const next = () => {
-    let p = pickup;
-    let d = destination;
-    const places = data?.places || [];
-    if (!p) {
-      p =
-        places.find((x) => x.name.toLowerCase().includes("ntinda")) ||
-        places[0];
-    }
-    if (!d || (p && d.id === p.id)) {
-      d =
-        places.find(
-          (x) =>
-            x.id !== p?.id &&
-            (x.name.toLowerCase().includes("nakawa") ||
-              x.name.toLowerCase().includes("kampala")),
-        ) ||
-        places.find((x) => x.id !== p?.id) ||
-        places[1];
-    }
-    if (p) setPickup(p);
-    if (d) setDestination(d);
+    const p = pickup;
+    const d = destination;
     if (!p || !d || p.id === d.id) {
       setError("Choose different pickup and destination locations.");
       return;
@@ -426,8 +393,17 @@ export function Locations({
         <Pressable
           accessibilityRole="button"
           accessibilityLabel="Continue to truck selection"
+          accessibilityState={{
+            disabled: !pickup || !destination || pickup.id === destination.id,
+          }}
+          disabled={!pickup || !destination || pickup.id === destination.id}
           onPress={next}
-          style={locationStyles.continue}
+          style={[
+            locationStyles.continue,
+            (!pickup || !destination || pickup.id === destination.id) && {
+              opacity: 0.5,
+            },
+          ]}
         >
           <Text style={locationStyles.continueText}>Continue</Text>
         </Pressable>

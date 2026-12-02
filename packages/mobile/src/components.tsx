@@ -86,18 +86,9 @@ export function OrderCard({
       accessibilityRole="button"
       onPress={onPress}
       accessibilityLabel={`View order ${order.id}`}
+      style={({ pressed }) => ({ opacity: pressed ? 0.75 : 1 })}
     >
-      <Card
-        style={{
-          padding: 16,
-          borderRadius: 16,
-          borderWidth: 1,
-          borderColor: C.line,
-          shadowOpacity: 0,
-          elevation: 0,
-          gap: 12,
-        }}
-      >
+      <Card>
         <Row style={{ justifyContent: "space-between" }}>
           <Text
             style={{ ...typography.caption, color: C.muted, fontWeight: "700" }}
@@ -150,18 +141,22 @@ export function MenuRow({
     <Pressable
       accessibilityRole="button"
       onPress={onPress}
-      style={{
+      style={({ pressed }) => ({
         minHeight: 64,
-        paddingVertical: 14,
+        paddingVertical: 12,
         borderBottomWidth: compact ? 0.5 : 0,
         borderBottomColor: C.line,
-      }}
+        opacity: pressed ? 0.7 : 1,
+      })}
     >
       <Row>
         <View
-          style={compact ? { width: 28, alignItems: "center" } : s.iconCircle}
+          style={[
+            s.iconCircle,
+            compact && { width: 38, height: 38, borderRadius: 12 },
+          ]}
         >
-          <Icon name={icon} color={C.green} />
+          <Icon name={icon} size={compact ? 19 : 22} color={C.green} />
         </View>
         <View style={{ flex: 1, gap: 3 }}>
           <Text

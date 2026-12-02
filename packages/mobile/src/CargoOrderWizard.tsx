@@ -44,45 +44,23 @@ export function CargoOrderWizard(
     </CargoScreen>
   );
 }
-const ensureValidContact = (
-  c: Partial<CargoContact> | undefined | null,
-  fallbackName: string,
-  fallbackPhone: string,
-): CargoContact => ({
-  name: c?.name && c.name.trim().length >= 2 ? c.name.trim() : fallbackName,
-  phone:
-    c?.phone && /^\+?[0-9 ()-]{9,18}$/.test(c.phone.trim())
-      ? c.phone.trim()
-      : fallbackPhone,
-});
-
 function CargoOrderWizardContent({
   route,
   navigation,
 }: NativeStackScreenProps<RootStack, "ChooseTruck">) {
   const { data, client, account } = useDemo();
   const action = useAction();
-  const defaultSenderName =
-    data?.profile.name && data.profile.name.trim().length >= 2
-      ? data.profile.name.trim()
-      : "Alex Kamau";
-  const defaultSenderPhone =
-    data?.profile.phone &&
-    /^\+?[0-9 ()-]{9,18}$/.test(data.profile.phone.trim())
-      ? data.profile.phone.trim()
-      : "+256 700 000 111";
-
   const me: CargoContact = {
-    name: defaultSenderName,
-    phone: defaultSenderPhone,
+    name: data?.profile.name || "",
+    phone: data?.profile.phone || "",
   };
   const makeStop = (id: string, placeId: string): CargoStop => ({
     id,
     place: data!.places.find((p) => p.id === placeId)!,
     helpers: 0,
     recipient: {
-      name: "Recipient",
-      phone: "+256 700 000 333",
+      name: "",
+      phone: "",
     },
     instructions: "",
     pinRequired: false,
@@ -96,9 +74,9 @@ function CargoOrderWizardContent({
   const [items, setItems] = useState<CargoItem[]>([
     {
       id: "item-1",
-      description: "General cargo boxes",
+      description: "",
       quantity: 1,
-      weightKg: 20,
+      weightKg: 0,
       dimensions: "",
       fragile: false,
       stopId: "stop-1",
@@ -113,12 +91,18 @@ function CargoOrderWizardContent({
   const [payer, setPayer] = useState<"customer" | "recipient">("customer");
   const [provider, setProvider] = useState("");
   const [pairCode, setPairCode] = useState(route.params.pairCode || "");
-  const [paired, setPaired] = useState<{
+  const [checkedDriver, setPaired] = useState<{
+    code: string;
+    truckId: string;
     name: string;
     vehicle: string;
     plate: string;
   } | null>(null);
-  const [terms, setTerms] = useState(true);
+  const paired =
+    checkedDriver?.code === pairCode.trim() && checkedDriver.truckId === truckId
+      ? checkedDriver
+      : null;
+  const [terms, setTerms] = useState(false);
   const [quote, setQuote] = useState<Quote | null>(null);
   const [pricingError, setPricingError] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -168,17 +152,13 @@ function CargoOrderWizardContent({
             })),
           );
           setStops((prev) =>
-            prev.map((s, idx) => ({
+            prev.map((s) => ({
               ...s,
               helpers: repeated.quote.offloading,
-              recipient: ensureValidContact(
-                {
-                  name: repeated.recipient || "",
-                  phone: repeated.recipientPhone || "",
-                },
-                `Recipient ${idx + 1}`,
-                `+256 700 000 ${333 + idx}`,
-              ),
+              recipient: {
+                name: repeated.recipient || "",
+                phone: repeated.recipientPhone || "",
+              },
             })),
           );
           return;
@@ -190,38 +170,9 @@ function CargoOrderWizardContent({
               data?.places.some((p) => p.id === s.place.id),
             )
           ) {
-            setStops(
-              d.stops.map((s: CargoStop, idx: number) => ({
-                ...s,
-                recipient: ensureValidContact(
-                  s.recipient,
-                  `Recipient ${idx + 1}`,
-                  `+256 700 000 ${333 + idx}`,
-                ),
-              })),
-            );
-            setItems(
-              (d.items || []).map((i: CargoItem, idx: number) => ({
-                ...i,
-                description:
-                  i.description?.trim() || `Cargo package ${idx + 1}`,
-                quantity:
-                  !Number.isInteger(i.quantity) || i.quantity < 1
-                    ? 1
-                    : i.quantity,
-                weightKg:
-                  !Number.isFinite(i.weightKg) || i.weightKg <= 0
-                    ? 20
-                    : i.weightKg,
-              })),
-            );
-            setSender(
-              ensureValidContact(
-                d.sender,
-                defaultSenderName,
-                defaultSenderPhone,
-              ),
-            );
+            setStops(d.stops);
+            setItems(d.items || []);
+            setSender(d.sender || me);
             setTruckId(route.params.truckId || d.truckId);
             setLoading(d.loading);
             setPickupInstructions(d.pickupInstructions || "");
@@ -282,6 +233,7 @@ function CargoOrderWizardContent({
   useEffect(() => {
     let active = true;
     setQuote(null);
+    setTerms(false);
     setPricingError(null);
     void client
       .request<Quote>("/quotes", JSON.parse(quoteBody))
@@ -296,7 +248,7 @@ function CargoOrderWizardContent({
     };
   }, [client, quoteBody, retry]);
   useEffect(() => {
-    if (!route.params.pairCode) return;
+    if (!route.params.pairCode || pairCode !== route.params.pairCode) return;
     let alive = true;
     setPaired(null);
     void client
@@ -306,8 +258,7 @@ function CargoOrderWizardContent({
       )
       .then((p) => {
         if (alive) {
-          setPaired(p);
-          setPairCode(route.params.pairCode!);
+          setPaired({ ...p, code: pairCode.trim(), truckId });
         }
       })
       .catch((e) => {
@@ -316,7 +267,7 @@ function CargoOrderWizardContent({
     return () => {
       alive = false;
     };
-  }, [client, truckId, route.params.pairCode]);
+  }, [client, truckId, route.params.pairCode, pairCode]);
   const updateStop = (id: string, b: Partial<CargoStop>) =>
     setStops((prev) => prev.map((s) => (s.id === id ? { ...s, ...b } : s)));
   const updateItem = (id: string, b: Partial<CargoItem>) =>
@@ -338,102 +289,64 @@ function CargoOrderWizardContent({
       return;
     }
     if (step === 1) {
-      const curSender = ensureValidContact(
-        sender,
-        defaultSenderName,
-        defaultSenderPhone,
-      );
-      setSender(curSender);
-
-      const curStops = stops.map((s, idx) => ({
-        ...s,
-        recipient: ensureValidContact(
-          s.recipient,
-          `Recipient ${idx + 1}`,
-          `+256 700 000 ${333 + idx}`,
-        ),
-      }));
-      setStops(curStops);
-
-      let curItems = items.map((i, idx) => ({
-        ...i,
-        description: i.description.trim() || `Cargo package ${idx + 1}`,
-        quantity:
-          !Number.isInteger(i.quantity) || i.quantity < 1 ? 1 : i.quantity,
-        weightKg:
-          !Number.isFinite(i.weightKg) || i.weightKg <= 0 ? 20 : i.weightKg,
-        stopId: curStops.some((s) => s.id === i.stopId)
-          ? i.stopId
-          : curStops[0]?.id || "stop-1",
-      }));
-
-      for (const s of curStops) {
-        if (!curItems.some((i) => i.stopId === s.id)) {
-          curItems.push({
-            id: `item-${Date.now()}-${Math.random()}`,
-            description: `Cargo for ${s.place.name}`,
-            quantity: 1,
-            weightKg: 20,
-            dimensions: "",
-            fragile: false,
-            stopId: s.id,
-          });
-        }
-      }
-      const maxPayload = truck?.maxKg || 1000;
-      const computedWeight = curItems.reduce(
-        (n, i) => n + i.quantity * i.weightKg,
-        0,
-      );
-      if (computedWeight > maxPayload) {
-        const safeWeight = Math.max(
-          1,
-          Math.floor(maxPayload / curItems.length / 2),
+      const validContact = (contact: CargoContact) =>
+        contact.name.trim().length >= 2 &&
+        /^\+?[0-9 ()-]{9,18}$/.test(contact.phone.trim());
+      if (
+        !validContact(sender) ||
+        stops.some((stop) => !validContact(stop.recipient))
+      ) {
+        setError(
+          "Enter a valid name and phone number for the sender and each recipient.",
         );
-        curItems = curItems.map((i) => ({
-          ...i,
-          weightKg: safeWeight,
-          quantity: 1,
-        }));
+        return;
       }
-      setItems(curItems);
+      if (
+        items.some(
+          (item) =>
+            item.description.trim().length < 2 ||
+            !Number.isInteger(item.quantity) ||
+            item.quantity < 1 ||
+            item.quantity > 1000 ||
+            !Number.isFinite(item.weightKg) ||
+            item.weightKg <= 0,
+        )
+      ) {
+        setError(
+          "Enter a description, positive whole quantity and positive unit weight for each item.",
+        );
+        return;
+      }
+      if (
+        stops.some((stop) => !items.some((item) => item.stopId === stop.id))
+      ) {
+        setError("Add at least one cargo item to every destination.");
+        return;
+      }
+      if (truck && totalWeight > truck.maxKg) {
+        setError(
+          "The load exceeds this truck’s capacity. Choose a larger truck or edit the cargo.",
+        );
+        return;
+      }
     }
-    if (step === 2) {
-      if ((pairCode || route.params.pairCode) && !paired) {
-        setPairCode("");
-      }
-      if (method === "external_wallet" && provider.trim().length < 2) {
-        setProvider("FlexiPay");
-      }
+    if (step === 2 && pairCode.trim() && !paired) {
+      setError("Check the driver number or choose automatic matching.");
+      return;
     }
+    if (
+      step === 2 &&
+      method === "external_wallet" &&
+      provider.trim().length < 2
+    ) {
+      setError("Enter the wallet provider name.");
+      return;
+    }
+    setTerms(false);
     setStep(step + 1);
   };
   const place = async () => {
-    if (!quote) return;
-    if (!terms) setTerms(true);
-    let effectivePaired = paired;
-    let effectivePairCode = pairCode;
-    if (route.params.pairCode && !paired) {
-      effectivePairCode = "";
-      effectivePaired = null;
-    }
-    const effectiveProvider =
-      method === "external_wallet" && provider.trim().length < 2
-        ? "FlexiPay"
-        : provider;
-    const finalSender = ensureValidContact(
-      sender,
-      defaultSenderName,
-      defaultSenderPhone,
-    );
-    const finalStops = stops.map((s, idx) => ({
-      ...s,
-      recipient: ensureValidContact(
-        s.recipient,
-        `Recipient ${idx + 1}`,
-        `+256 700 000 ${333 + idx}`,
-      ),
-    }));
+    if (!quote || !terms || (pairCode.trim() && !paired)) return;
     const o = await action.run(
       () =>
         client.placeOrder(
@@ -442,14 +355,14 @@ function CargoOrderWizardContent({
             method,
             scheduledAt: route.params.scheduledAt,
             cargoPlan: {
-              sender: finalSender,
+              sender,
               items,
-              stops: finalStops,
+              stops,
               pickupInstructions,
               payer,
-              pairCode: effectivePaired ? effectivePairCode : undefined,
-              externalWalletName: effectiveProvider,
-              termsAccepted: true,
+              pairCode: paired ? pairCode.trim() : undefined,
+              externalWalletName: provider,
+              termsAccepted: terms,
             },
           },
           key.current,
@@ -531,6 +444,7 @@ function CargoOrderWizardContent({
                 disabled={
                   action.busy ||
                   !quote ||
+                  !terms ||
                   !availablePaymentMethods(data).includes(method)
                 }
                 onPress={() => void place()}
@@ -1222,6 +1136,7 @@ function CargoOrderWizardContent({
               keyboardType="number-pad"
               value={pairCode}
               onChangeText={(v) => {
+                setError(null);
                 setPairCode(v);
                 setPaired(null);
               }}
@@ -1238,7 +1153,7 @@ function CargoOrderWizardContent({
                     vehicle: string;
                     plate: string;
                   }>("/account/pair", { code: pairCode, truckId });
-                  setPaired(p);
+                  setPaired({ ...p, code: pairCode.trim(), truckId });
                 })
               }
             />
@@ -1251,8 +1166,8 @@ function CargoOrderWizardContent({
             <CargoButton
               title="Use automatic matching"
               secondary
-              disabled={!!route.params.pairCode}
               onPress={() => {
+                setError(null);
                 setPairCode("");
                 setPaired(null);
               }}

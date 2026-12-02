@@ -4,7 +4,7 @@ import { fileURLToPath } from "node:url";
 import { join, extname, resolve } from "node:path";
 import { DomainError } from "./model.mjs";
 import { CargoStore } from "./cargo.mjs";
-import { routePreview, publicPage } from "./routes.mjs";
+import { routePreview, publicPage, expiredPublicPage } from "./routes.mjs";
 import { populate } from "./demo-data.mjs";
 const adminRoot = fileURLToPath(
   new URL("../../apps/admin/dist/", import.meta.url),
@@ -29,8 +29,9 @@ export function createServer(
       res.end();
       return;
     }
+    let path = "";
     try {
-      const path = new URL(req.url, "http://localhost").pathname;
+      path = new URL(req.url, "http://localhost").pathname;
       if (
         req.method === "GET" &&
         (path === "/operations" || path.startsWith("/operations/"))
@@ -222,6 +223,14 @@ export function createServer(
       res.end(JSON.stringify(out));
     } catch (e) {
       const status = e instanceof DomainError ? e.status : 500;
+      if (req.method === "GET" && e.code === "LINK_EXPIRED") {
+        const page = path.match(/^\/(track|pay)\/[a-f0-9]{32}$/);
+        if (page) {
+          res.writeHead(status, { "Content-Type": "text/html; charset=utf-8" });
+          res.end(expiredPublicPage(page[1]));
+          return;
+        }
+      }
       if (status === 500) console.error(e);
       res.writeHead(status);
       res.end(

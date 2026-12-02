@@ -1,5 +1,6 @@
+import { customerTheme as T } from "./customerTheme";
 import { typography, metrics } from "./mobileDesign";
-import React, { useEffect, useRef } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import {
   ActivityIndicator,
   KeyboardAvoidingView,
@@ -17,16 +18,16 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import Ionicons from "@expo/vector-icons/Ionicons";
 import { LinearGradient } from "expo-linear-gradient";
 export const C = {
-  ink: "#111827",
-  muted: "#6B7280",
-  green: "#087443",
+  ink: T.ink,
+  muted: T.muted,
+  green: T.green,
   lime: "#DCF5E7",
-  mint: "#EEF7F2",
-  paper: "#F3F4F6",
-  line: "#E5E7EB",
-  red: "#E5254B",
+  mint: T.statusBoxBg,
+  paper: T.sheetBg,
+  line: T.border,
+  red: T.danger,
   amber: "#8A5911",
-  white: "#FFFFFF",
+  white: T.white,
 };
 export type IconName = React.ComponentProps<typeof Ionicons>["name"];
 export const Icon = ({
@@ -37,7 +38,17 @@ export const Icon = ({
   name: IconName;
   size?: number;
   color?: string;
-}) => <Ionicons name={name} size={size} color={color} />;
+}) => (
+  <Ionicons
+    name={name}
+    size={size}
+    color={color}
+    accessible={false}
+    accessibilityElementsHidden
+    importantForAccessibility="no-hide-descendants"
+    aria-hidden
+  />
+);
 export function Label({
   children,
   color = C.muted,
@@ -110,7 +121,14 @@ export function Badge({
         style={{
           ...typography.caption,
           fontWeight: "700",
-          color: tone === "red" ? C.red : tone === "amber" ? C.amber : C.green,
+          color:
+            tone === "red"
+              ? C.red
+              : tone === "amber"
+                ? C.amber
+                : tone === "neutral"
+                  ? C.muted
+                  : C.green,
         }}
       >
         {children}
@@ -180,6 +198,7 @@ export function Field({
   keyboardType?: React.ComponentProps<typeof TextInput>["keyboardType"];
   secureTextEntry?: boolean;
 }) {
+  const [focused, setFocused] = useState(false);
   return (
     <View style={{ gap: 8 }}>
       <Label>{label}</Label>
@@ -189,6 +208,8 @@ export function Field({
         secureTextEntry={secureTextEntry}
         value={value}
         onChangeText={onChangeText}
+        onFocus={() => setFocused(true)}
+        onBlur={() => setFocused(false)}
         placeholder={placeholder}
         placeholderTextColor="#8B9791"
         keyboardType={keyboardType}
@@ -199,6 +220,7 @@ export function Field({
         autoCorrect={!secureTextEntry && keyboardType !== "url"}
         style={[
           s.input,
+          focused && { borderColor: C.green },
           multiline && { minHeight: 95, textAlignVertical: "top" },
         ]}
       />
@@ -279,6 +301,33 @@ export function Screen({
     </SafeAreaView>
   );
 }
+export function ScreenIntro({
+  icon,
+  title,
+  detail,
+  children,
+}: {
+  icon: IconName;
+  title: string;
+  detail?: string;
+  children?: React.ReactNode;
+}) {
+  return (
+    <View style={s.intro}>
+      <View style={s.iconCircle}>
+        <Icon name={icon} color={C.green} />
+      </View>
+      <View style={s.introCopy}>
+        <Text accessibilityRole="header" style={s.h1}>
+          {title}
+        </Text>
+        {detail && <Body muted>{detail}</Body>}
+        {children}
+      </View>
+    </View>
+  );
+}
+
 export function Empty({
   icon = "cube-outline",
   title,
@@ -293,7 +342,9 @@ export function Empty({
       <View style={s.iconCircle}>
         <Icon name={icon} size={28} color={C.green} />
       </View>
-      <Title small>{title}</Title>
+      <Text accessibilityRole="header" style={[s.h2, { textAlign: "center" }]}>
+        {title}
+      </Text>
       <Text style={[s.body, { textAlign: "center", color: C.muted }]}>
         {detail}
       </Text>
@@ -316,7 +367,11 @@ export function Section({
         <Pressable
           accessibilityRole="button"
           onPress={onPress}
-          style={{ padding: 10 }}
+          style={{
+            minHeight: metrics.touch,
+            justifyContent: "center",
+            paddingHorizontal: 10,
+          }}
         >
           <Text
             style={{ fontWeight: "700", color: C.green, ...typography.caption }}
@@ -342,7 +397,7 @@ export function Hero({
       colors={["#113E30", "#086A46"]}
       start={{ x: 0, y: 0 }}
       end={{ x: 1, y: 1 }}
-      style={{ borderRadius: 24, padding: 24, gap: 16 }}
+      style={{ borderRadius: 20, padding: 20, gap: 12 }}
     >
       <Label color={C.lime}>{eyebrow}</Label>
       <Text
@@ -362,6 +417,13 @@ export function Hero({
 }
 export const s = StyleSheet.create({
   content: { padding: 16, gap: 14, paddingBottom: 28 },
+  intro: {
+    flexDirection: "row",
+    alignItems: "flex-start",
+    gap: 12,
+    paddingVertical: 4,
+  },
+  introCopy: { flex: 1, gap: 6 },
   h1: {
     ...typography.title,
 
@@ -382,15 +444,12 @@ export const s = StyleSheet.create({
     fontWeight: "700",
   },
   card: {
-    backgroundColor: "white",
-    borderRadius: 22,
-    padding: 18,
+    backgroundColor: C.white,
+    borderRadius: 20,
+    borderWidth: 1,
+    borderColor: C.line,
+    padding: 16,
     gap: 14,
-    shadowColor: "#0F172A",
-    shadowOpacity: 0.04,
-    shadowRadius: 10,
-    shadowOffset: { width: 0, height: 2 },
-    elevation: 1,
   },
   row: { flexDirection: "row", alignItems: "center", gap: 12 },
   badge: {
@@ -411,11 +470,11 @@ export const s = StyleSheet.create({
     gap: 10,
   },
   secondary: {
-    backgroundColor: "#F3F4F6",
+    backgroundColor: C.white,
     borderWidth: 1,
     borderColor: C.line,
   },
-  buttonText: { ...typography.label, fontWeight: "600", textAlign: "center" },
+  buttonText: { ...typography.label, flexShrink: 1, textAlign: "center" },
   input: {
     borderWidth: 1,
     borderColor: C.line,
@@ -423,7 +482,7 @@ export const s = StyleSheet.create({
     padding: 15,
     ...typography.body,
     color: C.ink,
-    backgroundColor: "white",
+    backgroundColor: T.background,
     minHeight: 52,
   },
   error: {
@@ -436,7 +495,8 @@ export const s = StyleSheet.create({
   },
   footer: {
     backgroundColor: "white",
-    padding: 16,
+    paddingHorizontal: 16,
+    paddingVertical: 12,
     gap: 10,
     borderTopWidth: 1,
     borderColor: C.line,

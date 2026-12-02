@@ -1,6 +1,6 @@
 import { typography } from "./mobileDesign";
 import React, { useEffect, useRef, useState } from "react";
-import { Linking, Pressable, Share, Switch, Text, View } from "react-native";
+import { Pressable, Share, Switch, Text, View } from "react-native";
 import { useNavigation } from "@react-navigation/native";
 import type { NativeStackNavigationProp } from "@react-navigation/native-stack";
 import {
@@ -14,7 +14,7 @@ import type { RootStack } from "./navigation";
 import { useAction, useDemo } from "./state";
 import { success } from "./successes";
 import { newKey } from "./api";
-import { ErrorBox, Field, Icon } from "./ui";
+import { Button, Empty, ErrorBox, Field, Icon, Section } from "./ui";
 import {
   CargoScreen,
   CargoCard,
@@ -53,6 +53,8 @@ export function CargoDelivery({ order: o }: { order: Order }) {
   const stop = plan.stops[o.currentStop || 0];
   const driver = data?.people.find((p) => p.id === o.driverId);
   const next = role === "driver" ? flow[o.stage] : undefined;
+  const canHandover =
+    confirmed && (!stop.pinRequired || /^\d{4}$/.test(pin.trim()));
   const complete = ["delivered", "returned"].includes(o.stage);
   const prompted = useRef<string | undefined>(undefined);
   useEffect(() => {
@@ -135,19 +137,17 @@ export function CargoDelivery({ order: o }: { order: Order }) {
           {next && (
             <CargoButton
               title={next[1]}
-              disabled={action.busy}
+              disabled={
+                action.busy || (next[0] === "delivered" && !canHandover)
+              }
               onPress={() => {
-                const effectiveConfirmed = true;
-                const effectivePin =
-                  pin ||
-                  o.demoHandoverCodes?.[stop.id] ||
-                  (stop.pinRequired ? "1234" : undefined);
+                if (next[0] === "delivered" && !canHandover) return;
                 void action.run(
                   () =>
                     client.request<Order>(`/orders/${o.id}/advance`, {
                       stage: next[0],
-                      confirmed: effectiveConfirmed,
-                      pin: effectivePin,
+                      confirmed,
+                      pin: stop.pinRequired ? pin.trim() : undefined,
                       stopId: stop.id,
                     }),
                   (r) => success.advanced(data, account, next[0], r),
@@ -231,6 +231,15 @@ export function CargoDelivery({ order: o }: { order: Order }) {
             }${plan.stops.length} stop(s)`}
           />
         )}
+        <Text style={cs.muted}>
+          {o.timeline.at(-1)
+            ? `Trip updated ${new Date(o.timeline.at(-1)!.at).toLocaleTimeString()}`
+            : "Waiting for trip updates"}{" "}
+          · Demo GPS
+        </Text>
+        {["in_transit", "at_destination", "offloading"].includes(o.stage) && (
+          <Text style={cs.body}>Current stop · {stop.place.name}</Text>
+        )}
       </CargoSection>
       {o.stage === "scheduled" && (
         <CargoSection>
@@ -269,15 +278,6 @@ export function CargoDelivery({ order: o }: { order: Order }) {
               <Icon name="shield-checkmark" color={T.green} size={22} />
             </View>
           </View>
-          {role === "customer" && (
-            <CargoButton
-              title="Call driver"
-              secondary
-              onPress={() =>
-                void action.run(() => Linking.openURL("tel:" + driver.phone))
-              }
-            />
-          )}
         </CargoSection>
       )}
       {/* "My destination" Vertical Route Timeline Card (Reference Image 1) */}
@@ -321,19 +321,6 @@ export function CargoDelivery({ order: o }: { order: Order }) {
               <Text style={cs.muted}>
                 {plan.pickupInstructions || "No additional pickup instructions"}
               </Text>
-              {role === "driver" && (
-                <View style={{ marginTop: 6 }}>
-                  <CargoButton
-                    title="Call pickup contact"
-                    secondary
-                    onPress={() =>
-                      void action.run(() =>
-                        Linking.openURL("tel:" + plan.sender.phone),
-                      )
-                    }
-                  />
-                </View>
-              )}
             </View>
           </View>
 
@@ -451,17 +438,6 @@ export function CargoDelivery({ order: o }: { order: Order }) {
                         />
                       </View>
                     )}
-                  {role === "driver" && i === (o.currentStop || 0) && (
-                    <CargoButton
-                      title="Call recipient"
-                      secondary
-                      onPress={() =>
-                        void action.run(() =>
-                          Linking.openURL("tel:" + s.recipient.phone),
-                        )
-                      }
-                    />
-                  )}
                 </View>
               </View>
             );
@@ -860,18 +836,28 @@ export function OrderChat({
         </>
       }
     >
-      {!o?.driverId && (
-        <Text style={cs.body}>
-          Messages are available after a driver accepts the order.
-        </Text>
+      {!o?.messages?.length && (
+        <Empty
+          icon="chatbubbles-outline"
+          title="No messages yet"
+          detail={
+            o?.driverId
+              ? "Send a message or choose a quick reply below."
+              : "You can send a message after a driver accepts the order."
+          }
+        />
       )}
       {o?.messages?.map((m) => (
         <CargoCard
           key={m.id}
           style={{
-            backgroundColor: m.from === account ? "#F0FAF4" : "white",
+            backgroundColor: m.from === account ? T.statusBoxBg : T.white,
+            borderBottomRightRadius: m.from === account ? 5 : 20,
+            borderBottomLeftRadius: m.from === account ? 20 : 5,
             alignSelf: m.from === account ? "flex-end" : "flex-start",
             maxWidth: "90%",
+            padding: 12,
+            gap: 4,
           }}
         >
           <Text style={cs.muted}>
@@ -885,18 +871,29 @@ export function OrderChat({
           <Text style={cs.body}>{m.text}</Text>
         </CargoCard>
       ))}
-      {(role === "driver"
-        ? ["At the pickup gate", "Please call me", "Offloading cargo now"]
-        : ["Cargo is ready at pickup", "Use the loading gate", "Please call me"]
-      ).map((reply) => (
-        <CargoButton
-          key={reply}
-          title={reply}
-          secondary
-          disabled={!o?.driverId || action.busy}
-          onPress={() => send(reply)}
-        />
-      ))}
+      {o?.driverId && (
+        <>
+          <Section title="Quick replies" />
+          <View style={{ flexDirection: "row", gap: 8, flexWrap: "wrap" }}>
+            {(role === "driver"
+              ? ["At the pickup gate", "Please call me", "Offloading cargo now"]
+              : [
+                  "Cargo is ready at pickup",
+                  "Use the loading gate",
+                  "Please call me",
+                ]
+            ).map((reply) => (
+              <Button
+                key={reply}
+                title={reply}
+                secondary
+                disabled={action.busy}
+                onPress={() => send(reply)}
+              />
+            ))}
+          </View>
+        </>
+      )}
     </CargoScreen>
   );
 }

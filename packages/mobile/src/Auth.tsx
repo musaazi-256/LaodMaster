@@ -5,17 +5,15 @@ import { useDemo } from "./state";
 import { Client } from "./api";
 import {
   Badge,
-  Body,
   Button,
   C,
   Card,
   ErrorBox,
   Field,
   Icon,
-  Label,
+  Hero,
   Row,
   Screen,
-  Title,
   s,
 } from "./ui";
 import { TruckArt } from "./MapCanvas";
@@ -68,7 +66,9 @@ export function Auth() {
         result = await client.request("/auth/verify", {
           challenge: challenge?.challenge,
           code: actualCode,
-          ...(reset || challenge?.forceReset ? { password: actualPassword } : {}),
+          ...(reset || challenge?.forceReset
+            ? { password: actualPassword }
+            : {}),
         });
       else if (mode === "register")
         result = await client.request("/auth/register", {
@@ -119,32 +119,34 @@ export function Auth() {
             LoadMaster
           </Text>
         </Row>
-        <Badge tone="neutral">
-          {role === "driver" ? "DRIVER" : "CUSTOMER"}
-        </Badge>
       </Row>
-      <View style={{ marginTop: 25, gap: 16 }}>
-        <TruckArt size={100} />
-        <Label>YOUR NEXT MOVE STARTS HERE</Label>
-        <Title>
-          {mode === "verify"
-            ? "A quick check.\nThen you’re in."
+      <Hero
+        eyebrow={role === "driver" ? "Driver app" : "Customer app"}
+        title={
+          mode === "verify"
+            ? "Verify your account"
             : mode === "recover"
-              ? "Let’s get you\nback in."
+              ? "Recover your account"
               : mode === "register"
-                ? "Make your\nfirst move."
-                : role === "driver"
-                  ? "Good work.\nGreat journeys."
-                  : "Move more.\nWorry less."}
-        </Title>
-        <Body muted>
-          {mode === "verify"
-            ? "Use the displayed demo code. No SMS is sent."
-            : mode === "register"
-              ? "Create your demo account to get started."
-              : "Sign in to your connected cargo experience."}
-        </Body>
-      </View>
+                ? "Create your account"
+                : "Sign in to LoadMaster"
+        }
+      >
+        <Row>
+          <View style={{ flex: 1 }}>
+            <Text style={[typography.subhead, { color: C.lime }]}>
+              {mode === "verify"
+                ? "Use the displayed demo code to continue."
+                : mode === "recover"
+                  ? "Use your demo account details to reset your password."
+                  : role === "driver"
+                    ? "Receive cargo requests and manage your deliveries."
+                    : "Book a truck and track your cargo from pickup to drop-off."}
+            </Text>
+          </View>
+          <TruckArt size={72} />
+        </Row>
+      </Hero>
       <ErrorBox message={error || sessionError} />
       <Card>
         {mode === "register" && (

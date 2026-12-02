@@ -813,6 +813,25 @@ function Overview() {
     (o) =>
       !["cancelled", "delivered", "returned", "scheduled"].includes(o.stage),
   );
+  const exceptions = data.orders
+    .flatMap((order) => {
+      const stop = order.cargoPlan?.stops[order.currentStop || 0];
+      const cases = [];
+      if (order.stage === "searching")
+        cases.push({ owner: "Dispatch", action: "Review driver assignment" });
+      if (order.stage === "returning")
+        cases.push({ owner: "Operations", action: "Confirm return handover" });
+      else if (stop?.status === "failed")
+        cases.push({ owner: "Operations", action: "Resolve failed stop" });
+      if (
+        can("finance") &&
+        ["unknown", "processing"].includes(order.payment?.status)
+      )
+        cases.push({ owner: "Finance", action: "Check payment confirmation" });
+      const updated = order.timeline?.at(-1)?.at || order.createdAt;
+      return cases.map((entry) => ({ ...entry, orderId: order.id, updated }));
+    })
+    .sort((a, b) => a.updated.localeCompare(b.updated));
   const drivers = data.people.filter((p) => p.role === "driver" && p.online);
   const chart = Array.from({ length: 7 }, (_, i) => {
     const day = new Date();
@@ -913,6 +932,37 @@ function Overview() {
           </CardContent>
         </Card>
       </div>
+      {can("orders") && exceptions.length > 0 && (
+        <Card className="panel p-0 gap-0">
+          <CardHeader className="panel-heading">
+            <CardTitle>Trips needing attention</CardTitle>
+          </CardHeader>
+          <CardContent className="panel-body">
+            {exceptions.map(({ orderId, owner, action, updated }) => (
+              <div className="activity-row flex-wrap" key={orderId + action}>
+                <Badge variant="outline">{owner}</Badge>
+                <p className="flex-1">
+                  {action} · {orderId}
+                </p>
+                <span className="muted">
+                  {Math.max(
+                    0,
+                    Math.floor((Date.now() - Date.parse(updated)) / 60000),
+                  )}{" "}
+                  min since trip update
+                </span>
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onClick={() => openOrder(orderId)}
+                >
+                  Open trip {orderId}
+                </Button>
+              </div>
+            ))}
+          </CardContent>
+        </Card>
+      )}
       <DataTable
         title="Latest trips"
         rows={[...data.orders].reverse()}

@@ -2,6 +2,7 @@
 // captures the screen after every action, so Figma shows the flow exactly as
 // it happens.  node scripts/capture/journeys.mjs [journey-id,...]
 // Writes design/handoff/captures/j-*.json and captures/journeys.json (flows).
+import { continueWithLocations, continueWithCargo } from "./screens.mjs";
 import { chromium } from "playwright";
 import { mkdirSync, readFileSync, writeFileSync, existsSync } from "node:fs";
 import { fileURLToPath } from "node:url";
@@ -171,9 +172,9 @@ const next = (text) => async (p) => p.getByText(text, { exact: true }).last().cl
 const W = { wait: 2500 };
 // The four wizard steps every customer order goes through.
 const wizard = (notes) => [
-  { lane: "customer", ...W, act: next("Continue"), label: notes.truck },
+  { lane: "customer", ...W, act: continueWithLocations, label: notes.truck },
   { lane: "customer", ...W, act: next("Cargo & contacts"), label: notes.cargo || "Step 2 of 4 · Cargo & contacts: sender (you by default or someone else), cargo items with weight against the truck payload, the recipient at each stop and an optional handover PIN. Next: Payment & pairing." },
-  { lane: "customer", ...W, act: next("Payment & pairing"), label: notes.pay || "Step 3 of 4 · Payment & pairing: who pays (you, or the recipient after handover), the payment method and optional pairing with a known driver. Next: Review order." },
+  { lane: "customer", ...W, act: continueWithCargo, label: notes.pay || "Step 3 of 4 · Payment & pairing: who pays (you, or the recipient after handover), the payment method and optional pairing with a known driver. Next: Review order." },
   { lane: "customer", ...W, act: next("Review order"), label: notes.review || "Step 4 of 4 · Review your order: route, contacts, cargo, the fee breakdown, payer, method and matching. Tick the acknowledgement to enable Order a truck." },
   { lane: "customer", act: byLabel("Accept cargo service acknowledgement"), label: "The acknowledgement is ticked; the total and Order a truck are ready at the bottom." },
   { lane: "customer", wait: 3500, act: next("Order a truck"), label: notes.placed },
@@ -201,7 +202,7 @@ const JOURNEYS = [
     teardown: clearOrders,
     steps: [
       { lane: "customer", label: "Home · entry point. The green Order a cargo truck button (“Set pickup and destination”) starts an immediate order. Next: tap it." },
-      { lane: "customer", ...W, act: click("Order a cargo truck"), label: "Locations: map with the pickup pin, “Where is the cargo?” and “Where is it going?” prefilled from saved places, plus recent destinations. Next: Continue." },
+      { lane: "customer", ...W, act: click("Order a cargo truck"), label: "Locations: map with the pickup pin, “Where is the cargo?” and “Where is it going?” Choose both locations to continue." },
       ...wizard({
         truck: "Step 1 of 4 · Truck & destinations: the route, truck sizes (Pickup, Medium, Large), loading helpers at pickup, delivery stops (up to 5) and the estimated total. Next: choose a truck.",
         placed: "Order placed: confirmation with the order number; LoadMaster is finding a driver. Next: Track my order.",
@@ -313,7 +314,7 @@ const JOURNEYS = [
       { lane: "system", label: "POST /admin/reward · reward posted to the ledger (customer wallet ← platform)", api: "POST /admin/reward" },
       { lane: "customer", wait: 2000, act: showReward(LOYAL), label: "Customer · Account › Referrals & rewards lists the new Customer cashback as paid, with its reason." },
       { lane: "customer", wait: 2500, act: home, label: "Customer · Home: the wallet balance includes the cashback." },
-      { lane: "customer", wait: 2000, act: seq(click("Order a cargo truck"), async (p) => p.waitForTimeout(2000), next("Continue"), async (p) => p.waitForTimeout(2000), next("Cargo & contacts"), async (p) => p.waitForTimeout(1500), next("Payment & pairing"), async (p) => p.waitForTimeout(1500), click("LoadMaster wallet")), label: "Using it: at Step 3 · Payment, choose LoadMaster wallet to pay from the balance." },
+      { lane: "customer", wait: 2000, act: seq(click("Order a cargo truck"), async (p) => p.waitForTimeout(2000), continueWithLocations, async (p) => p.waitForTimeout(2000), next("Cargo & contacts"), async (p) => p.waitForTimeout(1500), continueWithCargo, async (p) => p.waitForTimeout(1500), click("LoadMaster wallet")), label: "Using it: at Step 3 · Payment, choose LoadMaster wallet to pay from the balance." },
     ],
   },
   {
