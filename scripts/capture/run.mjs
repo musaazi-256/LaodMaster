@@ -70,7 +70,7 @@ function iconsToSvg(n) {
 
 const failed = [];
 for (const sc of SCREENS) {
-  if (only && !only.has(sc.id)) continue;
+  if ((only && !only.has(sc.id)) || sc.journey) continue;
   let cleanup;
   try {
     const page = await session(sc.app, sc.signedOut);

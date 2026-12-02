@@ -166,6 +166,38 @@ const ADMIN_STATES = [
   st("a-settings-pricing", "Management", "Edit pricing rules", "settings (form dialog)", "Platform fee, helper rate and driver response window for new trips.", "/settings", [{ button: "Edit pricing rules" }]),
 ];
 
+// Routes every app registers (one shared RootStack) but never opens for this
+// role, so discovery doesn't report them as undocumented screens.
+export const NOT_IN_APP = {
+  customer: ["Vehicle", "PayoutRequests", "RequestHistory", "Verification"],
+  driver: ["OrderStart", "SavedPlaces", "Locations", "Payment"],
+};
+
+// Mobile screens documented by their capture recipe alone (no hand-drawn
+// fallback in spec.mjs); `doc.section` is an existing section of that app.
+const mob = (id, app, section, name, route, purpose, steps) => ({ id, app, steps, doc: { section, name, route, purpose } });
+const moreAccount = (item) => [tab("Account"), go("More account options", 800), go(item)];
+const accountScreens = (app, p) => {
+  const S = app === C ? "Lists & account" : "Lists, earnings & account";
+  return [
+    mob(p + "-help", app, S, "Help centre", "Help", "Answers to common questions, with a button to contact support.", [tab("Account"), go("Help & support")]),
+    mob(p + "-password", app, S, "Change password", "Password", "Current and new password; other sessions are signed out.", moreAccount("Change password")),
+    mob(p + "-rewards", app, S, "Referrals & rewards", "Rewards", "Referral code to share, reward records and adjustment balance.", moreAccount("Referrals & rewards")),
+    mob(p + "-support-cases", app, S, "Your support cases", "SupportCases", "Every case this account raised, with status and staff replies.", moreAccount("Your support cases")),
+    mob(p + "-settings", app, S, "Demo connection & accounts", "Settings", "Switch demo account or service address; also opened from the connection banner.", moreAccount("Demo connection & accounts")),
+  ];
+};
+const MOBILE_STATES = [
+  mob("c-order-again", C, "Order a truck · 4-step wizard", "Order again", "OrderStart (repeat)", "Pick a past trip to copy its places, truck and cargo into a new order.", [go("Order again", 2000)]),
+  mob("c-driver-id", C, "Order a truck · 4-step wizard", "Use a driver ID", "OrderStart (driver)", "Enter a known driver's number or ID to request that driver.", [go("Use a driver ID", 2000)]),
+  ...accountScreens(C, "c"),
+  mob("d-profile", D, "Lists, earnings & account", "Profile", "Profile", "Edit name and email.", [tab("Account"), go("Your profile")]),
+  mob("d-payment-methods", D, "Lists, earnings & account", "Payment methods", "PaymentMethods", "Where payouts are sent: saved mobile money and bank methods.", [tab("Account"), go("Payment methods")]),
+  mob("d-preferences", D, "Lists, earnings & account", "Settings & privacy", "Preferences", "Notifications, hide amounts, account deletion.", moreAccount("Settings & privacy")),
+  mob("d-support", D, "Lists, earnings & account", "Contact support", "Support", "General support request; from a delivery it becomes an order issue report.", [tab("Account"), go("Help & support"), go("Contact demo support")]),
+  ...accountScreens(D, "d"),
+];
+
 export const SCREENS = [
   // Customer
   { id: "c-signin", app: C, signedOut: true },
@@ -202,7 +234,7 @@ export const SCREENS = [
   { id: "c-payments", app: C, steps: [tab("Payments")] },
   { id: "c-account", app: C, steps: [tab("Account")] },
   { id: "c-profile", app: C, steps: [tab("Account"), go("Your profile")] },
-  { id: "c-support", app: C, steps: [tab("Account"), go("Help & support")] },
+  { id: "c-support", app: C, steps: [tab("Account"), go("Help & support"), go("Contact demo support")] },
   { id: "c-payment-methods", app: C, steps: [tab("Account"), go("Payment methods")] },
   { id: "c-saved-places", app: C, steps: [tab("Account"), go("Saved places")] },
   { id: "c-preferences", app: C, steps: [tab("Account"), go("More account options", 800), go("Settings & privacy")] },
@@ -238,7 +270,9 @@ export const SCREENS = [
   { id: "a-assign", app: A, steps: [...tripPage().steps, { button: "Manage assignment" }] },
   { id: "c-order-assigned", app: C, steps: openOrder("Orders") },
   { id: "d-order-pickup", app: D, setup: advance("to_pickup", "at_pickup"), steps: openOrder("Deliveries") },
-  { id: "c-chat", app: C, steps: [...openOrder("Orders"), go("Messages & quick replies", 2000)] },
+  // Chat exists only on cargo orders: c-chat and d-chat are captured by the
+  // home-order journey (`as:` steps in journeys.mjs), not by a recipe here.
+  { ...mob("d-chat", D, "Delivery", "Delivery chat", "OrderChat", "Messages and quick replies with the customer during an active delivery."), journey: true },
   { id: "c-order-transit", app: C, setup: advance("loading", "in_transit"), steps: openOrder("Orders") },
   { id: "a-trip-details", app: A, ...tripPage() },
   { id: "a-trip-timeline", app: A, ...tripPage("Timeline") },
@@ -268,6 +302,7 @@ export const SCREENS = [
     ["a-settings", "/settings"],
   ].map(([id, path]) => ({ id, app: A, path })),
   ...ADMIN_STATES,
+  ...MOBILE_STATES,
   { id: "a-role-edit", app: A, path: "/staff", steps: [{ button: "Edit", nth: 0 }] },
   { id: "a-driver-detail", app: A, path: "/drivers/driver-1" },
   { id: "a-driver-profile", app: A, path: "/drivers/driver-1", steps: [{ click: "Profile", exact: true }] },

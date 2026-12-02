@@ -213,6 +213,7 @@ const JOURNEYS = [
       { ...acceptOffer, label: "Driver app · Accept this order: the trip is Brian's and moves to his Deliveries." },
       { ...customerSeesDriver, label: "Customer app · the order now shows Brian as the driver, his truck and the handover codes." },
       { lane: "customer", wait: 2000, act: click("Messages & quick replies"), as: "c-chat", label: "Messages & quick replies: chat with the assigned driver about this order, with one-tap quick replies." },
+      { lane: "driver", wait: 2000, act: async (p, c) => { await loginAs(URLS.driver)(p); await tab("Deliveries")(p); await p.waitForTimeout(1200); await p.getByText(c.vars.trip).first().click(); await p.waitForTimeout(2500); await click("Messages & quick replies")(p); }, as: "d-chat", label: "Driver app · Messages & quick replies: Brian sees the same conversation, with one-tap replies for the customer." },
     ],
   },
   {

@@ -479,7 +479,7 @@
   "steps": [
    {
     "lane": "admin",
-    "label": "Trips: find LM-2DB3A206 (assigned to Brian).",
+    "label": "Trips: find LM-8EAB786B (assigned to Brian).",
     "screen": "j-trip-reassign-01",
     "col": 0
    },
@@ -982,6 +982,12 @@
     "label": "Messages & quick replies: chat with the assigned driver about this order, with one-tap quick replies.",
     "screen": "j-home-order-14",
     "col": 14
+   },
+   {
+    "lane": "driver",
+    "label": "Driver app · Messages & quick replies: Brian sees the same conversation, with one-tap replies for the customer.",
+    "screen": "j-home-order-15",
+    "col": 15
    }
   ],
   "edges": [
@@ -1053,6 +1059,11 @@
    [
     13,
     14,
+    ""
+   ],
+   [
+    14,
+    15,
     ""
    ]
   ]

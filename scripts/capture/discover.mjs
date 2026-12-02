@@ -6,6 +6,7 @@
 import { readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { spec } from "../../design/handoff/spec.mjs";
+import { NOT_IN_APP, SCREENS } from "./screens.mjs";
 
 const root = fileURLToPath(new URL("../..", import.meta.url));
 const read = (p) => readFileSync(root + p, "utf8");
@@ -32,6 +33,9 @@ function covered() {
           if (x.tab) out[a.id].add("tab:" + x.tab);
         }
       }
+  // Mobile screens documented by a capture recipe, and routes an app never opens.
+  for (const x of SCREENS) if (x.doc && x.app.kind === "mobile") out[x.app.key].add(x.doc.route.split(/[\s(]/)[0]);
+  for (const [app, routes] of Object.entries(NOT_IN_APP)) for (const r of routes) out[app].add(r);
   return out;
 }
 
